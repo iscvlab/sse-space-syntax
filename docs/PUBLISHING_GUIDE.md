@@ -1,7 +1,7 @@
 # SSE — Space Syntax Engine (`v1.1.0`) Publishing & Release Guide
 
 > **SSE — Space Syntax Engine (`v1.1.0`)**  
-> Author: Napat (Tan) Phasundhiae (ณภัทร ฝาสันเทียะ) | Computational Design Technologist  
+> Author: Napat (Tan) Phasundhiae (ณภัทร ฝาสันเทียะ) | Geospatial & Environmental Analyst  
 > Target Platforms: GitHub (`napattan/sse-space-syntax`), Official QGIS Python Plugins Repository (`plugins.qgis.org`), PyPI (`pip install sse-space-syntax`), Food4Rhino (Grasshopper)
 
 ---
