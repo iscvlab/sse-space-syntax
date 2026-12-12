@@ -23,14 +23,10 @@ QGIS_LAYERS = os.environ.get(
     os.path.join(WORKSPACE_ROOT, "QGIS-workspace", "layers"),
 )
 THESIS_READY = os.environ.get(
-    "SSE_THESIS_READY_DIR",
-    os.path.join(
-        WORKSPACE_ROOT,
-        "Thesis-workspace",
-        "01_site_analysis",
-        "01_macro_scale",
-        "05_space_syntax",
-        "depthmapx_ready",
+    "SSE_BENCH_DATA_DIR",
+    os.environ.get(
+        "SSE_THESIS_READY_DIR",
+        os.path.join(REPO, "data", "benchmarks"),
     ),
 )
 SCRATCH = os.environ.get("SSE_BENCH_CSV_DIR", SCRIPT_DIR)
