@@ -656,8 +656,16 @@ pub fn compute_isovist_at_point(
         let v1 = [a1.cos(), a1.sin()];
         let den0 = dw[0] * v0[1] - dw[1] * v0[0];
         let den1 = dw[0] * v1[1] - dw[1] * v1[0];
-        let r0 = if den0.abs() > 1e-15 { (nw / den0).max(0.0) } else { best_t };
-        let r1 = if den1.abs() > 1e-15 { (nw / den1).max(0.0) } else { best_t };
+        let r0 = if den0.abs() > 1e-15 {
+            (nw / den0).max(0.0)
+        } else {
+            best_t
+        };
+        let r1 = if den1.abs() > 1e-15 {
+            (nw / den1).max(0.0)
+        } else {
+            best_t
+        };
 
         r0_vec.push(r0);
         r1_vec.push(r1);
@@ -900,7 +908,11 @@ pub fn build_walkable_vga_grid_lattice(
     }
 }
 
-fn compute_through_vision(points: &[VgaGridPoint], row_offsets: &[u32], col_indices: &[u32]) -> Vec<f64> {
+fn compute_through_vision(
+    points: &[VgaGridPoint],
+    row_offsets: &[u32],
+    col_indices: &[u32],
+) -> Vec<f64> {
     let n = points.len();
     if n == 0 || col_indices.is_empty() {
         return vec![0.0; n];
@@ -1144,10 +1156,8 @@ pub fn solve_vga_with_progress(
         }
     }
 
-    let mut adj_rows: Vec<Vec<(u32, u8, f64)>> = deg_counts
-        .iter()
-        .map(|&d| Vec::with_capacity(d))
-        .collect();
+    let mut adj_rows: Vec<Vec<(u32, u8, f64)>> =
+        deg_counts.iter().map(|&d| Vec::with_capacity(d)).collect();
 
     for (i, urow) in upper_rows.into_iter().enumerate() {
         let i_u32 = i as u32;
@@ -1291,8 +1301,16 @@ pub fn solve_vga_with_progress(
                 let nc = (1 + reach) as f64;
                 let td_f = td as f64;
 
-                let c1 = if max_d >= 1 { depth_counts[1] as f64 } else { 0.0 };
-                let c2 = if max_d >= 2 { depth_counts[2] as f64 } else { 0.0 };
+                let c1 = if max_d >= 1 {
+                    depth_counts[1] as f64
+                } else {
+                    0.0
+                };
+                let c2 = if max_d >= 2 {
+                    depth_counts[2] as f64
+                } else {
+                    0.0
+                };
                 let controllability = if (c1 + c2) > 0.0 {
                     c1 / (1.0 + c1 + c2)
                 } else {
@@ -1430,10 +1448,7 @@ pub fn solve_vga_with_progress(
             visual_integration_tekl,
         );
         attributes.insert("Visual_Entropy".to_string(), visual_entropy);
-        attributes.insert(
-            "Visual_Relativised_Entropy".to_string(),
-            visual_rel_entropy,
-        );
+        attributes.insert("Visual_Relativised_Entropy".to_string(), visual_rel_entropy);
     }
 
     // Stage 4 (92% -> 100%): Per-Cell Analytical Isovist Columns (when requested and N <= 3,500)
@@ -1585,8 +1600,9 @@ mod tests {
 
         // Verify solve_vga_with_progress produces finite values across all columns (including log-space Relativised Entropy)
         let pts_30 = generate_vga_grid(&ds.boundary_rings, &ds.obstacles, 0.30, true);
-        let vga = solve_vga_with_progress(&pts_30, &ds.obstacles, 0.30, 50.0, true, false, None, None)
-            .expect("vga should succeed");
+        let vga =
+            solve_vga_with_progress(&pts_30, &ds.obstacles, 0.30, 50.0, true, false, None, None)
+                .expect("vga should succeed");
         for (col_name, vals) in &vga.attributes {
             for &v in vals {
                 assert!(v.is_finite(), "Non-finite value in column {}", col_name);

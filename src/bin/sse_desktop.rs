@@ -64,9 +64,10 @@ fn configure_segoe_ui_only(ctx: &egui::Context) {
     // Load Windows Segoe UI exclusively and remove default fallback fonts where possible
     if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
         fonts.font_data.clear();
-        fonts
-            .font_data
-            .insert("win_segoeui".to_string(), egui::FontData::from_owned(bytes).into());
+        fonts.font_data.insert(
+            "win_segoeui".to_string(),
+            egui::FontData::from_owned(bytes).into(),
+        );
         fonts
             .families
             .insert(FontFamily::Proportional, vec!["win_segoeui".to_string()]);
@@ -97,8 +98,12 @@ impl OsmBasemapStyle {
     fn attribution(&self) -> &'static str {
         match self {
             Self::OsmStandard => "© OpenStreetMap contributors (Zero API Key)",
-            Self::EsriSatellite => "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics (Zero API Key)",
-            Self::EsriHybrid => "Tiles © Esri World Imagery + © OpenStreetMap / CARTO Labels (Zero API Key)",
+            Self::EsriSatellite => {
+                "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics (Zero API Key)"
+            }
+            Self::EsriHybrid => {
+                "Tiles © Esri World Imagery + © OpenStreetMap / CARTO Labels (Zero API Key)"
+            }
         }
     }
 }
@@ -177,7 +182,11 @@ impl SlippyTileManager {
         }
     }
 
-    fn get_or_request(&mut self, ctx: &egui::Context, key: SlippyTileKey) -> Option<&egui::TextureHandle> {
+    fn get_or_request(
+        &mut self,
+        ctx: &egui::Context,
+        key: SlippyTileKey,
+    ) -> Option<&egui::TextureHandle> {
         if self.textures.contains_key(&key) {
             return self.textures.get(&key);
         }
@@ -219,7 +228,10 @@ fn fetch_url_bytes(url: &str) -> Option<Vec<u8>> {
 fn fetch_slippy_tile_rgba(key: SlippyTileKey) -> Option<(usize, usize, Vec<u8>)> {
     match key.style {
         OsmBasemapStyle::OsmStandard => {
-            let url = format!("https://tile.openstreetmap.org/{}/{}/{}.png", key.z, key.x, key.y);
+            let url = format!(
+                "https://tile.openstreetmap.org/{}/{}/{}.png",
+                key.z, key.x, key.y
+            );
             let bytes = fetch_url_bytes(&url)?;
             let img = image::load_from_memory(&bytes).ok()?.to_rgba8();
             let (w, h) = img.dimensions();
@@ -316,7 +328,10 @@ fn slippy_world_px_to_lat(y_px: f64, zoom: f64) -> f64 {
     let world_px = 256.0 * 2.0_f64.powf(zoom);
     let y_norm = (y_px / world_px).clamp(0.0, 1.0);
     let n = std::f64::consts::PI * (1.0 - 2.0 * y_norm);
-    n.sinh().atan().to_degrees().clamp(-85.05112878, 85.05112878)
+    n.sinh()
+        .atan()
+        .to_degrees()
+        .clamp(-85.05112878, 85.05112878)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -872,8 +887,10 @@ impl SseWorkstationApp {
                 self.overpass_city_idx = usize::MAX;
                 let short_name: String = loc.display_name.chars().take(48).collect();
                 self.osm_boundary_source = format!("Search BBox ({})", short_name);
-                self.osm_search_status =
-                    format!("Located: {} ({:.5}, {:.5})", loc.display_name, loc.lat, loc.lon);
+                self.osm_search_status = format!(
+                    "Located: {} ({:.5}, {:.5})",
+                    loc.display_name, loc.lat, loc.lon
+                );
                 let (vw, vh) = self.last_osm_map_size;
                 self.fit_osm_map_to_current_boundary(vw.max(600.0), vh.max(260.0));
                 self.log_audit(format!(
@@ -935,7 +952,8 @@ impl SseWorkstationApp {
                 OsmStageState::Pending,
                 OsmStageState::Pending,
             ],
-            live_detail: "Stage 1/5: Requesting live street network from OpenStreetMap...".to_string(),
+            live_detail: "Stage 1/5: Requesting live street network from OpenStreetMap..."
+                .to_string(),
             logs: vec![format!(
                 "[0.00s] Stage 1/5: Initiated OSM street network fetch ({}, mode='{}').",
                 boundary_src, mode
@@ -971,9 +989,8 @@ impl SseWorkstationApp {
                         if stage_idx == 1 {
                             p.stages[0] = OsmStageState::Running(msg);
                         } else if stage_idx == 2 {
-                            p.stages[0] = OsmStageState::Completed(
-                                "Raw OSM JSON downloaded".to_string(),
-                            );
+                            p.stages[0] =
+                                OsmStageState::Completed("Raw OSM JSON downloaded".to_string());
                             p.stages[1] = OsmStageState::Running(msg);
                         } else if stage_idx == 3 {
                             p.stages[1] = OsmStageState::Completed(
@@ -1010,9 +1027,10 @@ impl SseWorkstationApp {
                 return;
             }
 
-            let epsg_label = fetch_report
-                .utm_epsg
-                .map_or_else(|| "Metric Planar".to_string(), |code| format!("EPSG:{}", code));
+            let epsg_label = fetch_report.utm_epsg.map_or_else(
+                || "Metric Planar".to_string(),
+                |code| format!("EPSG:{}", code),
+            );
             if let Ok(mut p) = prog_clone.lock() {
                 let el = p.started_at.elapsed().as_secs_f64();
                 p.stages[0] = OsmStageState::Completed(format!(
@@ -1032,7 +1050,8 @@ impl SseWorkstationApp {
                 );
                 p.progress_pct = 68.0;
                 p.live_detail =
-                    "Stage 4/5: Running 5-Step P90 Adaptive Watertight Network Cleaner...".to_string();
+                    "Stage 4/5: Running 5-Step P90 Adaptive Watertight Network Cleaner..."
+                        .to_string();
                 p.logs.push(format!(
                     "[{:.2}s] Stage 3/5 complete: Projected {} polylines to {}. Starting 5-Step Cleaner...",
                     el, fetch_report.filtered_ways_count, epsg_label
@@ -1105,7 +1124,8 @@ impl SseWorkstationApp {
                 p.live_detail = format!("Pipeline Complete — {}", summary_line);
                 p.finished_elapsed_s = Some(el);
                 p.is_done = true;
-                p.logs.push(format!("[{:.2}s] [COMPLETE] {}", el, summary_line));
+                p.logs
+                    .push(format!("[{:.2}s] [COMPLETE] {}", el, summary_line));
             }
 
             let out = OsmPipelineOutput {
@@ -1237,8 +1257,7 @@ impl SseWorkstationApp {
                         .file_name()
                         .and_then(|s| s.to_str())
                         .unwrap_or("boundary");
-                    self.osm_boundary_source =
-                        format!("{} ({})", fname, imported.source_summary);
+                    self.osm_boundary_source = format!("{} ({})", fname, imported.source_summary);
                     self.fit_osm_map_to_current_boundary(820.0, 380.0);
                     self.log_audit(format!(
                         "[OSM BOUNDARY] Imported '{}' -> {} ({:.4}, {:.4} to {:.4}, {:.4})",
@@ -1333,8 +1352,7 @@ impl SseWorkstationApp {
                 Stroke::new(1.0, Color32::from_rgb(218, 226, 238));
             visuals.widgets.inactive.bg_fill = Color32::from_rgb(30, 38, 50);
             visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, Color32::from_rgb(56, 68, 89));
-            visuals.widgets.inactive.fg_stroke =
-                Stroke::new(1.0, Color32::from_rgb(218, 226, 238));
+            visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, Color32::from_rgb(218, 226, 238));
             visuals.widgets.hovered.bg_fill = Color32::from_rgb(42, 56, 78);
             visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, Color32::WHITE);
             visuals.widgets.active.bg_fill = Color32::from_rgb(24, 90, 185);
@@ -1358,19 +1376,14 @@ impl SseWorkstationApp {
             visuals.widgets.noninteractive.fg_stroke =
                 Stroke::new(1.0, Color32::from_rgb(20, 30, 48));
             visuals.widgets.inactive.bg_fill = Color32::from_rgb(228, 233, 241);
-            visuals.widgets.inactive.bg_stroke =
-                Stroke::new(1.0, Color32::from_rgb(176, 186, 202));
-            visuals.widgets.inactive.fg_stroke =
-                Stroke::new(1.0, Color32::from_rgb(15, 25, 42));
+            visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, Color32::from_rgb(176, 186, 202));
+            visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, Color32::from_rgb(15, 25, 42));
             visuals.widgets.hovered.bg_fill = Color32::from_rgb(206, 218, 236);
-            visuals.widgets.hovered.fg_stroke =
-                Stroke::new(1.0, Color32::from_rgb(8, 16, 32));
+            visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, Color32::from_rgb(8, 16, 32));
             visuals.widgets.active.bg_fill = Color32::from_rgb(185, 206, 238);
-            visuals.widgets.active.fg_stroke =
-                Stroke::new(1.0, Color32::from_rgb(10, 18, 34));
+            visuals.widgets.active.fg_stroke = Stroke::new(1.0, Color32::from_rgb(10, 18, 34));
             visuals.widgets.open.bg_fill = Color32::from_rgb(210, 222, 240);
-            visuals.widgets.open.fg_stroke =
-                Stroke::new(1.0, Color32::from_rgb(10, 18, 34));
+            visuals.widgets.open.fg_stroke = Stroke::new(1.0, Color32::from_rgb(10, 18, 34));
             visuals.selection.bg_fill = Color32::from_rgb(24, 90, 185);
             visuals.selection.stroke = Stroke::new(1.0, Color32::WHITE);
             visuals.hyperlink_color = Color32::from_rgb(15, 62, 145);
@@ -1535,14 +1548,21 @@ impl SseWorkstationApp {
 
     fn parse_radii_input(&mut self) {
         let mut parsed = Vec::new();
-        for tok in self.radii_input_str.split(|c: char| c == ',' || c == ';' || c.is_whitespace()) {
+        for tok in self
+            .radii_input_str
+            .split(|c: char| c == ',' || c == ';' || c.is_whitespace())
+        {
             let t = tok.trim().to_lowercase();
             if t.is_empty() {
                 continue;
             }
             if t == "n" || t == "rn" || t == "inf" || t == "global" {
                 parsed.push(f64::INFINITY);
-            } else if let Ok(v) = t.trim_start_matches('r').trim_end_matches('m').parse::<f64>() {
+            } else if let Ok(v) = t
+                .trim_start_matches('r')
+                .trim_end_matches('m')
+                .parse::<f64>()
+            {
                 if v > 0.0 {
                     parsed.push(v);
                 }
@@ -1760,7 +1780,11 @@ impl SseWorkstationApp {
                     self.rebuild_segment_graph_and_solve_asa();
                 }
                 self.active_map_mode = ActiveMapMode::SegmentMapAsa;
-                if !self.asa_results.attributes.contains_key(&self.active_attribute) {
+                if !self
+                    .asa_results
+                    .attributes
+                    .contains_key(&self.active_attribute)
+                {
                     self.active_attribute = "NACH_Rn".to_string();
                 }
             }
@@ -1801,17 +1825,29 @@ impl SseWorkstationApp {
         self.csr_graph = Some(graph);
         self.asa_results = res;
 
-        if !self.asa_results.attributes.contains_key(&self.active_attribute) {
+        if !self
+            .asa_results
+            .attributes
+            .contains_key(&self.active_attribute)
+        {
             if self.asa_results.attributes.contains_key("NACH_Rn") {
                 self.active_attribute = "NACH_Rn".to_string();
             } else if let Some(first_k) = self.asa_results.attributes.keys().next() {
                 self.active_attribute = first_k.clone();
             }
         }
-        if !self.asa_results.attributes.contains_key(&self.scatter_x_attr) {
+        if !self
+            .asa_results
+            .attributes
+            .contains_key(&self.scatter_x_attr)
+        {
             self.scatter_x_attr = "Connectivity".to_string();
         }
-        if !self.asa_results.attributes.contains_key(&self.scatter_y_attr) {
+        if !self
+            .asa_results
+            .attributes
+            .contains_key(&self.scatter_y_attr)
+        {
             self.scatter_y_attr = if self.asa_results.attributes.contains_key("NAIN_Rn") {
                 "NAIN_Rn".to_string()
             } else {
@@ -1872,19 +1908,17 @@ impl SseWorkstationApp {
         if origins.is_empty() {
             return;
         }
-        let sd = solve_origin_step_depth(
-            graph,
-            &origins,
-            f64::INFINITY,
-            self.asa_config.radius_type,
-        );
+        let sd =
+            solve_origin_step_depth(graph, &origins, f64::INFINITY, self.asa_config.radius_type);
         self.last_solver_ms = sd.elapsed_ms;
-        self.asa_results
-            .attributes
-            .insert("Angular_Step_Depth".to_string(), sd.angular_step_depth.clone());
-        self.asa_results
-            .attributes
-            .insert("Metric_Step_Depth_m".to_string(), sd.metric_step_depth_m.clone());
+        self.asa_results.attributes.insert(
+            "Angular_Step_Depth".to_string(),
+            sd.angular_step_depth.clone(),
+        );
+        self.asa_results.attributes.insert(
+            "Metric_Step_Depth_m".to_string(),
+            sd.metric_step_depth_m.clone(),
+        );
         self.asa_results.attributes.insert(
             "Topo_Step_Depth".to_string(),
             sd.topo_step_depth.iter().map(|&v| v as f64).collect(),
@@ -2203,14 +2237,16 @@ impl SseWorkstationApp {
             self.agent_state = Some(st);
         }
         let cell_pt = Point2D::new(vga.points[cell_idx].x, vga.points[cell_idx].y);
-        let (active_len, pin_len) = if let (Some(vga_ref), Some(st)) =
-            (&self.vga_results, &mut self.agent_state)
-        {
-            spawn_agents_at_cell(vga_ref, st, &self.agent_config, cell_idx, 1);
-            (st.active_agents.len(), self.agent_config.release_cells.len())
-        } else {
-            (0, 0)
-        };
+        let (active_len, pin_len) =
+            if let (Some(vga_ref), Some(st)) = (&self.vga_results, &mut self.agent_state) {
+                spawn_agents_at_cell(vga_ref, st, &self.agent_config, cell_idx, 1);
+                (
+                    st.active_agents.len(),
+                    self.agent_config.release_cells.len(),
+                )
+            } else {
+                (0, 0)
+            };
         self.show_agent_bodies = true;
         self.agent_manual_single_mode = true;
         self.agent_step_accum = 0.0;
@@ -2258,11 +2294,17 @@ impl SseWorkstationApp {
             let mode_str = if self.agent_config.release_cells.is_empty() {
                 "Random Floorplan Release".to_string()
             } else {
-                format!("{} Manual Release Pins", self.agent_config.release_cells.len())
+                format!(
+                    "{} Manual Release Pins",
+                    self.agent_config.release_cells.len()
+                )
             };
             self.log_audit(format!(
                 "[AGENTS] Simulated {} Gibson Visual Agent steps ({}, FOV={} bins) in {:.2} ms.",
-                self.agent_config.timesteps, mode_str, self.agent_config.agent_fov_bins, self.last_solver_ms
+                self.agent_config.timesteps,
+                mode_str,
+                self.agent_config.agent_fov_bins,
+                self.last_solver_ms
             ));
         }
     }
@@ -2326,11 +2368,7 @@ impl SseWorkstationApp {
             Polyline::new(vec![Point2D::new(80.0, -30.0), Point2D::new(80.0, 30.0)]),
         ];
         let ax_star = solve_axial_analysis(&star_lines, &[0], true);
-        let rra = ax_star
-            .attributes
-            .get("RRA_n")
-            .cloned()
-            .unwrap_or_default();
+        let rra = ax_star.attributes.get("RRA_n").cloned().unwrap_or_default();
         let ihh = ax_star
             .attributes
             .get("Integration_HH_n")
@@ -2344,7 +2382,8 @@ impl SseWorkstationApp {
         rows.push(VerificationCheckRow {
             code: "UL-02 / Bench-B",
             title: "Hillier Diamond D_5 & 5-Line Axial Star (K_{1,4}) RRA / Integration [HH]",
-            expected: "D_5=0.351994, Hub RRA=0.0000, Leaf RRA=1.4205, Leaf Int[HH]=0.7040".to_string(),
+            expected: "D_5=0.351994, Hub RRA=0.0000, Leaf RRA=1.4205, Leaf Int[HH]=0.7040"
+                .to_string(),
             observed: format!(
                 "D_5={:.6}, Hub RRA={:.4}, Leaf RRA={:.4}, Leaf Int[HH]={:.4}",
                 d5, rra_hub, rra_leaf, ihh_leaf
@@ -2375,8 +2414,12 @@ impl SseWorkstationApp {
         rows.push(VerificationCheckRow {
             code: "UL-03 / osmnx#1410",
             title: "Closed-Loop Zero-Chord Singularity Guard (sinuosity & circuity_avg)",
-            expected: "Closed-Loop sinuosity = None, circuity_avg = None (No 1e6 blow-up)".to_string(),
-            observed: format!("sinuosity = {:?}, circuity_avg = {:?}", stroke_sin, circ_closed),
+            expected: "Closed-Loop sinuosity = None, circuity_avg = None (No 1e6 blow-up)"
+                .to_string(),
+            observed: format!(
+                "sinuosity = {:?}, circuity_avg = {:?}",
+                stroke_sin, circ_closed
+            ),
             passed: stroke_sin.is_none() && circ_closed.is_none(),
         });
 
@@ -2394,7 +2437,8 @@ impl SseWorkstationApp {
         rows.push(VerificationCheckRow {
             code: "UL-05 / Isovist-VGA",
             title: "20m x 20m Room Analytical Corner-Ray Isovist & 32-Bin whichbin()",
-            expected: "Area=400.0 m², Compactness=0.7854 (pi/4), whichbin(+x)!=whichbin(-x)".to_string(),
+            expected: "Area=400.0 m², Compactness=0.7854 (pi/4), whichbin(+x)!=whichbin(-x)"
+                .to_string(),
             observed: format!(
                 "Area={:.2} m², Compactness={:.4}, bins=({}, {})",
                 iso.area, iso.compactness, b_east, b_west
@@ -2597,7 +2641,10 @@ impl SseWorkstationApp {
         };
         let Some(path) = rfd::FileDialog::new()
             .set_title(title)
-            .add_filter("Spatial Vector Files", &["geojson", "json", "dxf", "mif", "osm", "xml", "csv"])
+            .add_filter(
+                "Spatial Vector Files",
+                &["geojson", "json", "dxf", "mif", "osm", "xml", "csv"],
+            )
             .pick_file()
         else {
             return;
@@ -2699,7 +2746,9 @@ impl SseWorkstationApp {
                     &self.asa_results.attributes,
                     Some(&self.active_attribute),
                 ),
-                "mif" => export_segments_mif_mid(&path, &self.segments, &self.asa_results.attributes),
+                "mif" => {
+                    export_segments_mif_mid(&path, &self.segments, &self.asa_results.attributes)
+                }
                 _ => export_segments_geojson(&path, &self.segments, &self.asa_results.attributes),
             },
         };
@@ -2728,7 +2777,12 @@ impl SseWorkstationApp {
         let bg_px = if self.png_transparent_bg {
             image::Rgba([0, 0, 0, 0])
         } else {
-            image::Rgba([self.png_bg_rgb[0], self.png_bg_rgb[1], self.png_bg_rgb[2], 255])
+            image::Rgba([
+                self.png_bg_rgb[0],
+                self.png_bg_rgb[1],
+                self.png_bg_rgb[2],
+                255,
+            ])
         };
         let mut img = image::RgbaImage::from_pixel(w, h, bg_px);
 
@@ -3230,14 +3284,21 @@ impl SseWorkstationApp {
             });
 
             ui.menu_button("Map", |ui| {
-                ui.label(RichText::new("Street Network Maps:").strong().color(heading));
+                ui.label(
+                    RichText::new("Street Network Maps:")
+                        .strong()
+                        .color(heading),
+                );
                 if ui.button("Convert to Segment Map [ASA]").clicked() {
                     ui.close_menu();
                     self.switch_project_domain(AnalysisDomain::StreetNetwork);
                     self.rebuild_segment_graph_and_solve_asa();
                     self.active_map_mode = ActiveMapMode::SegmentMapAsa;
                 }
-                if ui.button("Convert to Topological Axial Map [AXIAL]").clicked() {
+                if ui
+                    .button("Convert to Topological Axial Map [AXIAL]")
+                    .clicked()
+                {
                     ui.close_menu();
                     self.switch_project_domain(AnalysisDomain::StreetNetwork);
                     self.run_axial_solver();
@@ -3251,7 +3312,11 @@ impl SseWorkstationApp {
                     self.run_natural_roads_solver();
                 }
                 ui.separator();
-                ui.label(RichText::new("Spatial Visibility & Building Maps:").strong().color(heading));
+                ui.label(
+                    RichText::new("Spatial Visibility & Building Maps:")
+                        .strong()
+                        .color(heading),
+                );
                 if ui.button("Create / Fill Walkable VGA Grid").clicked() {
                     ui.close_menu();
                     self.switch_project_domain(AnalysisDomain::SpatialVisibility);
@@ -3271,7 +3336,11 @@ impl SseWorkstationApp {
             });
 
             ui.menu_button("Tools", |ui| {
-                ui.label(RichText::new("Urban Street Network Tools:").strong().color(heading));
+                ui.label(
+                    RichText::new("Urban Street Network Tools:")
+                        .strong()
+                        .color(heading),
+                );
                 if ui
                     .button("Network Cleaner -> Configure & Run 5-Step P90 Watertight Cleaner...")
                     .clicked()
@@ -3284,7 +3353,8 @@ impl SseWorkstationApp {
                     .clicked()
                 {
                     ui.close_menu();
-                    self.working_polylines = snap_endpoints_watertight(&self.working_polylines, 3.0);
+                    self.working_polylines =
+                        snap_endpoints_watertight(&self.working_polylines, 3.0);
                     self.rebuild_segment_graph_and_solve_asa();
                 }
                 if ui
@@ -3335,7 +3405,11 @@ impl SseWorkstationApp {
                     self.run_natural_roads_solver();
                 }
                 ui.separator();
-                ui.label(RichText::new("Spatial Visibility & Agent Tools:").strong().color(heading));
+                ui.label(
+                    RichText::new("Spatial Visibility & Agent Tools:")
+                        .strong()
+                        .color(heading),
+                );
                 if ui
                     .button("Visibility (VGA) -> Create / Fill Walkable Grid")
                     .clicked()
@@ -3392,10 +3466,7 @@ impl SseWorkstationApp {
                     ColorPalette::Viridis,
                     ColorPalette::MonochromeAcademic,
                 ] {
-                    if ui
-                        .radio(self.color_palette == pal, pal.as_str())
-                        .clicked()
-                    {
+                    if ui.radio(self.color_palette == pal, pal.as_str()).clicked() {
                         self.color_palette = pal;
                     }
                 }
@@ -3419,17 +3490,26 @@ impl SseWorkstationApp {
                             "Show Network Attribute Colors (Heatmap)",
                         );
                         ui.checkbox(&mut self.show_segment_ids, "Show Segment / Line ID Labels");
-                        ui.checkbox(&mut self.show_endpoints, "Show Topological Intersection Nodes");
+                        ui.checkbox(
+                            &mut self.show_endpoints,
+                            "Show Topological Intersection Nodes",
+                        );
                         ui.checkbox(
                             &mut self.show_cleaner_diff,
                             "Show 5-Step Cleaner Diff (Raw vs Cleaned)",
                         );
-                        ui.checkbox(&mut self.show_grade_unlinks, "Show Grade-Separation Unlinks");
+                        ui.checkbox(
+                            &mut self.show_grade_unlinks,
+                            "Show Grade-Separation Unlinks",
+                        );
                     }
                     AnalysisDomain::SpatialVisibility => {
                         ui.label(RichText::new("Spatial Visibility & Agent Lines:").strong());
                         ui.checkbox(&mut self.show_vga_cells, "Show VGA Grid Cells (Heatmap)");
-                        ui.checkbox(&mut self.show_obstacles, "Show Floorplan Walls / Plan Lines");
+                        ui.checkbox(
+                            &mut self.show_obstacles,
+                            "Show Floorplan Walls / Plan Lines",
+                        );
                         ui.checkbox(
                             &mut self.show_vga_los_edges,
                             "Show VGA Visibility Graph Lines (LOS)",
@@ -3446,8 +3526,14 @@ impl SseWorkstationApp {
                             &mut self.show_agent_history_trails,
                             "Show Historical Agent Trail Lines",
                         );
-                        ui.checkbox(&mut self.show_isovists, "Show Cast 2D Isovist Polygon & Border");
-                        ui.checkbox(&mut self.show_isovist_rays, "Show Cast Isovist Radial Ray Lines");
+                        ui.checkbox(
+                            &mut self.show_isovists,
+                            "Show Cast 2D Isovist Polygon & Border",
+                        );
+                        ui.checkbox(
+                            &mut self.show_isovist_rays,
+                            "Show Cast Isovist Radial Ray Lines",
+                        );
                         ui.checkbox(
                             &mut self.show_isovist_drift,
                             "Show Cast Isovist Drift Vector Line",
@@ -3481,7 +3567,9 @@ impl SseWorkstationApp {
 
             ui.menu_button("Help", |ui| {
                 if ui
-                    .button("Mathematical Reference, Literature Links & UCL depthmapX v0.8.0 Parity...")
+                    .button(
+                        "Mathematical Reference, Literature Links & UCL depthmapX v0.8.0 Parity...",
+                    )
                     .clicked()
                 {
                     ui.close_menu();
@@ -3556,10 +3644,7 @@ impl SseWorkstationApp {
                     }
                     ui.separator();
                 }
-                if ui
-                    .button(self.btn_text("+ New Project (Ctrl+N)"))
-                    .clicked()
-                {
+                if ui.button(self.btn_text("+ New Project (Ctrl+N)")).clicked() {
                     create_new_tab = true;
                 }
             },
@@ -4661,17 +4746,21 @@ impl SseWorkstationApp {
             ui.separator();
             let count_n = match self.active_map_mode {
                 ActiveMapMode::SegmentMapAsa => self.segments.len(),
-                ActiveMapMode::AxialMap => {
-                    self.axial_results.as_ref().map(|a| a.lines.len()).unwrap_or(0)
-                }
+                ActiveMapMode::AxialMap => self
+                    .axial_results
+                    .as_ref()
+                    .map(|a| a.lines.len())
+                    .unwrap_or(0),
                 ActiveMapMode::NaturalRoadsStrokes => self
                     .strokes_results
                     .as_ref()
                     .map(|s| s.strokes.len())
                     .unwrap_or(0),
-                ActiveMapMode::VgaPointMap => {
-                    self.vga_results.as_ref().map(|v| v.points.len()).unwrap_or(0)
-                }
+                ActiveMapMode::VgaPointMap => self
+                    .vga_results
+                    .as_ref()
+                    .map(|v| v.points.len())
+                    .unwrap_or(0),
             };
             ui.label(
                 RichText::new(format!(
@@ -5150,7 +5239,8 @@ impl SseWorkstationApp {
                 for w in poly.coords.windows(2) {
                     let p0 = self.world_to_screen(w[0], rect);
                     let p1 = self.world_to_screen(w[1], rect);
-                    painter.line_segment([p0, p1], Stroke::new(self.line_width + 2.2, ghost_raw_col));
+                    painter
+                        .line_segment([p0, p1], Stroke::new(self.line_width + 2.2, ghost_raw_col));
                 }
             }
             // Highlight raw dangles vs cleaned endpoints so healed/snapped undershoots & pruned whiskers stand out
@@ -5212,22 +5302,23 @@ impl SseWorkstationApp {
         } else {
             Color32::from_rgb(100, 116, 139)
         };
-        let offset_label_from_seg = |p0: Pos2, p1: Pos2, mid: Pos2, line_w: f32| -> (Pos2, Pos2, Pos2) {
-            let d = p1 - p0;
-            let len = d.length();
-            let mut n = if len > 1e-3 {
-                Vec2::new(-d.y / len, d.x / len)
-            } else {
-                Vec2::new(0.0, -1.0)
+        let offset_label_from_seg =
+            |p0: Pos2, p1: Pos2, mid: Pos2, line_w: f32| -> (Pos2, Pos2, Pos2) {
+                let d = p1 - p0;
+                let len = d.length();
+                let mut n = if len > 1e-3 {
+                    Vec2::new(-d.y / len, d.x / len)
+                } else {
+                    Vec2::new(0.0, -1.0)
+                };
+                if n.y > 0.0 || (n.y.abs() < 1e-3 && n.x < 0.0) {
+                    n = -n;
+                }
+                let tick_start = mid + n * (line_w * 0.5 + 1.5);
+                let tick_end = mid + n * (line_w * 0.5 + 5.0);
+                let label_center = mid + n * (line_w * 0.5 + 11.5);
+                (tick_start, tick_end, label_center)
             };
-            if n.y > 0.0 || (n.y.abs() < 1e-3 && n.x < 0.0) {
-                n = -n;
-            }
-            let tick_start = mid + n * (line_w * 0.5 + 1.5);
-            let tick_end = mid + n * (line_w * 0.5 + 5.0);
-            let label_center = mid + n * (line_w * 0.5 + 11.5);
-            (tick_start, tick_end, label_center)
-        };
 
         // 1. Render Active Map Geometry
         match self.active_map_mode {
@@ -5260,7 +5351,10 @@ impl SseWorkstationApp {
                         HashMap::with_capacity(self.segments.len());
                     for seg in &self.segments {
                         for pt in [seg.p0, seg.p1] {
-                            let key = ((pt.x * 1000.0).round() as i64, (pt.y * 1000.0).round() as i64);
+                            let key = (
+                                (pt.x * 1000.0).round() as i64,
+                                (pt.y * 1000.0).round() as i64,
+                            );
                             let entry = v_deg.entry(key).or_insert((0, pt));
                             entry.0 += 1;
                         }
@@ -5299,7 +5393,9 @@ impl SseWorkstationApp {
 
                     // First pass: always draw selected or hovered segment IDs (offset perpendicular to segment so color stays uncovered)
                     for (idx, seg) in self.segments.iter().enumerate() {
-                        if !self.selected_ids.contains(&idx) && self.hovered_feature_idx != Some(idx) {
+                        if !self.selected_ids.contains(&idx)
+                            && self.hovered_feature_idx != Some(idx)
+                        {
                             continue;
                         }
                         let p0 = self.world_to_screen(seg.p0, rect);
@@ -5309,7 +5405,10 @@ impl SseWorkstationApp {
                             continue;
                         }
                         let (t0, t1, lpos) = offset_label_from_seg(p0, p1, mid, self.line_width);
-                        let cell = ((lpos.x / cell_w).floor() as i32, (lpos.y / cell_h).floor() as i32);
+                        let cell = (
+                            (lpos.x / cell_w).floor() as i32,
+                            (lpos.y / cell_h).floor() as i32,
+                        );
                         occupied_cells.insert(cell);
                         let label = format!("#{}", seg.id);
                         let box_w = (label.len() as f32 * 6.2 + 6.0).max(20.0);
@@ -5338,7 +5437,10 @@ impl SseWorkstationApp {
                             continue;
                         }
                         let (t0, t1, lpos) = offset_label_from_seg(p0, p1, mid, self.line_width);
-                        let cell = ((lpos.x / cell_w).floor() as i32, (lpos.y / cell_h).floor() as i32);
+                        let cell = (
+                            (lpos.x / cell_w).floor() as i32,
+                            (lpos.y / cell_h).floor() as i32,
+                        );
                         if !dense_zoom && !occupied_cells.insert(cell) {
                             continue;
                         }
@@ -5420,14 +5522,22 @@ impl SseWorkstationApp {
                             if rect.contains(mid) && (dense_zoom || p0.distance(p1) >= 15.0) {
                                 let (t0, t1, lpos) =
                                     offset_label_from_seg(p0, p1, mid, self.line_width + 0.5);
-                                let cell = ((lpos.x / cell_w).floor() as i32, (lpos.y / cell_h).floor() as i32);
+                                let cell = (
+                                    (lpos.x / cell_w).floor() as i32,
+                                    (lpos.y / cell_h).floor() as i32,
+                                );
                                 if dense_zoom || occupied_cells.insert(cell) {
                                     let label = format!("L{}", line.id);
                                     let box_w = (label.len() as f32 * 6.0 + 5.0).max(18.0);
-                                    let bg_rect = Rect::from_center_size(lpos, Vec2::new(box_w, 13.0));
+                                    let bg_rect =
+                                        Rect::from_center_size(lpos, Vec2::new(box_w, 13.0));
                                     painter.line_segment([t0, t1], Stroke::new(1.0, pill_border));
                                     painter.rect_filled(bg_rect, 2.5, pill_bg);
-                                    painter.rect_stroke(bg_rect, 2.5, Stroke::new(0.8, pill_border));
+                                    painter.rect_stroke(
+                                        bg_rect,
+                                        2.5,
+                                        Stroke::new(0.8, pill_border),
+                                    );
                                     painter.text(
                                         lpos,
                                         egui::Align2::CENTER_CENTER,
@@ -5470,8 +5580,16 @@ impl SseWorkstationApp {
                         }
                         if self.show_endpoints {
                             if let (Some(&f), Some(&l)) = (st.coords.first(), st.coords.last()) {
-                                painter.circle_filled(self.world_to_screen(f, rect), 3.0, node_dot_col);
-                                painter.circle_filled(self.world_to_screen(l, rect), 3.0, node_dot_col);
+                                painter.circle_filled(
+                                    self.world_to_screen(f, rect),
+                                    3.0,
+                                    node_dot_col,
+                                );
+                                painter.circle_filled(
+                                    self.world_to_screen(l, rect),
+                                    3.0,
+                                    node_dot_col,
+                                );
                             }
                         }
                         if self.show_segment_ids && st.coords.len() >= 2 {
@@ -5484,14 +5602,22 @@ impl SseWorkstationApp {
                             if rect.contains(mid) {
                                 let (t0, t1, lpos) =
                                     offset_label_from_seg(p0, p1, mid, self.line_width + 0.6);
-                                let cell = ((lpos.x / cell_w).floor() as i32, (lpos.y / cell_h).floor() as i32);
+                                let cell = (
+                                    (lpos.x / cell_w).floor() as i32,
+                                    (lpos.y / cell_h).floor() as i32,
+                                );
                                 if dense_zoom || occupied_cells.insert(cell) {
                                     let label = format!("S{}", st.stroke_id);
                                     let box_w = (label.len() as f32 * 6.0 + 5.0).max(18.0);
-                                    let bg_rect = Rect::from_center_size(lpos, Vec2::new(box_w, 13.0));
+                                    let bg_rect =
+                                        Rect::from_center_size(lpos, Vec2::new(box_w, 13.0));
                                     painter.line_segment([t0, t1], Stroke::new(1.0, pill_border));
                                     painter.rect_filled(bg_rect, 2.5, pill_bg);
-                                    painter.rect_stroke(bg_rect, 2.5, Stroke::new(0.8, pill_border));
+                                    painter.rect_stroke(
+                                        bg_rect,
+                                        2.5,
+                                        Stroke::new(0.8, pill_border),
+                                    );
                                     painter.text(
                                         lpos,
                                         egui::Align2::CENTER_CENTER,
@@ -5517,17 +5643,12 @@ impl SseWorkstationApp {
                             let t = norm_t.get(idx).copied().unwrap_or(0.0);
                             let [r, g, b] = depthmapx_color_rgb(t, self.color_palette);
                             let col = Color32::from_rgb(r, g, b);
-                            let cell_rect =
-                                Rect::from_center_size(sp, Vec2::splat(half_px * 2.0));
+                            let cell_rect = Rect::from_center_size(sp, Vec2::splat(half_px * 2.0));
                             painter.rect_filled(cell_rect, 0.5, col);
                             if self.selected_ids.contains(&idx)
                                 || self.hovered_feature_idx == Some(idx)
                             {
-                                painter.rect_stroke(
-                                    cell_rect,
-                                    0.5,
-                                    Stroke::new(1.5, sel_halo_col),
-                                );
+                                painter.rect_stroke(cell_rect, 0.5, Stroke::new(1.5, sel_halo_col));
                             }
                         }
                     }
@@ -5560,7 +5681,8 @@ impl SseWorkstationApp {
                                                 Point2D::new(pt_v.x, pt_v.y),
                                                 rect,
                                             );
-                                            painter.line_segment([p0, p1], Stroke::new(0.85, los_col));
+                                            painter
+                                                .line_segment([p0, p1], Stroke::new(0.85, los_col));
                                         }
                                     }
                                 }
@@ -5583,7 +5705,8 @@ impl SseWorkstationApp {
                                                 Point2D::new(pt_v.x, pt_v.y),
                                                 rect,
                                             );
-                                            painter.line_segment([p0, p1], Stroke::new(0.65, los_col));
+                                            painter
+                                                .line_segment([p0, p1], Stroke::new(0.65, los_col));
                                         }
                                     }
                                 }
@@ -5884,7 +6007,11 @@ impl SseWorkstationApp {
         painter.text(
             Pos2::new(leg_rect.left() + 8.0, leg_rect.top() + 4.0),
             egui::Align2::LEFT_TOP,
-            format!("{} ({})", self.active_attribute, self.color_stretch.as_str()),
+            format!(
+                "{} ({})",
+                self.active_attribute,
+                self.color_stretch.as_str()
+            ),
             FontId::new(10.5, FontFamily::Proportional),
             Color32::from_rgb(220, 228, 240),
         );
@@ -5927,15 +6054,17 @@ impl SseWorkstationApp {
         // Metric Scale Bar (Bottom-Right, adaptive from 0.5m architectural to 1000m urban)
         let target_px = 110.0;
         let raw_m = target_px / self.cam_zoom;
-        let nice_m = [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0]
-            .into_iter()
-            .min_by(|a, b| {
-                (a - raw_m)
-                    .abs()
-                    .partial_cmp(&(b - raw_m).abs())
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-            .unwrap_or(50.0);
+        let nice_m = [
+            0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0,
+        ]
+        .into_iter()
+        .min_by(|a, b| {
+            (a - raw_m)
+                .abs()
+                .partial_cmp(&(b - raw_m).abs())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .unwrap_or(50.0);
         let scale_px = (nice_m * self.cam_zoom) as f32;
         let sb_right = rect.right() - 18.0;
         let sb_left = sb_right - scale_px;
@@ -5946,11 +6075,17 @@ impl SseWorkstationApp {
             Stroke::new(2.2, sb_col),
         );
         painter.line_segment(
-            [Pos2::new(sb_left, sb_y - 4.0), Pos2::new(sb_left, sb_y + 4.0)],
+            [
+                Pos2::new(sb_left, sb_y - 4.0),
+                Pos2::new(sb_left, sb_y + 4.0),
+            ],
             Stroke::new(2.0, sb_col),
         );
         painter.line_segment(
-            [Pos2::new(sb_right, sb_y - 4.0), Pos2::new(sb_right, sb_y + 4.0)],
+            [
+                Pos2::new(sb_right, sb_y - 4.0),
+                Pos2::new(sb_right, sb_y + 4.0),
+            ],
             Stroke::new(2.0, sb_col),
         );
         let sb_label = if nice_m < 1.0 {
@@ -5971,8 +6106,12 @@ impl SseWorkstationApp {
             let val = vals.get(h_idx).copied().unwrap_or(f64::NAN);
             response.on_hover_ui_at_pointer(|ui| {
                 ui.label(
-                    RichText::new(format!("Feature #{} ({})", h_idx, self.active_map_mode.label()))
-                        .strong(),
+                    RichText::new(format!(
+                        "Feature #{} ({})",
+                        h_idx,
+                        self.active_map_mode.label()
+                    ))
+                    .strong(),
                 );
                 ui.label(
                     RichText::new(format!("{}: {:.4}", self.active_attribute, val)).monospace(),
@@ -6040,10 +6179,7 @@ impl SseWorkstationApp {
                 } else if attr_keys.iter().any(|k| k == "Stroke_Connectivity") {
                     "Stroke_Connectivity".to_string()
                 } else {
-                    attr_keys
-                        .get(1)
-                        .unwrap_or(&attr_keys[0])
-                        .clone()
+                    attr_keys.get(1).unwrap_or(&attr_keys[0]).clone()
                 };
             }
         }
@@ -6167,11 +6303,17 @@ impl SseWorkstationApp {
             let gx = plot_rect.left() + frac * plot_rect.width();
             let gy = plot_rect.bottom() - frac * plot_rect.height();
             painter.line_segment(
-                [Pos2::new(gx, plot_rect.top()), Pos2::new(gx, plot_rect.bottom())],
+                [
+                    Pos2::new(gx, plot_rect.top()),
+                    Pos2::new(gx, plot_rect.bottom()),
+                ],
                 Stroke::new(0.8, Color32::from_rgba_unmultiplied(80, 95, 120, 65)),
             );
             painter.line_segment(
-                [Pos2::new(plot_rect.left(), gy), Pos2::new(plot_rect.right(), gy)],
+                [
+                    Pos2::new(plot_rect.left(), gy),
+                    Pos2::new(plot_rect.right(), gy),
+                ],
                 Stroke::new(0.8, Color32::from_rgba_unmultiplied(80, 95, 120, 65)),
             );
             let xv = x_stats.min + (frac as f64) * x_span;
@@ -6289,7 +6431,12 @@ impl SseWorkstationApp {
                 .color(heading),
             );
             ui.separator();
-            ui.label(RichText::new("Click any column header to sort; click any row to highlight on Map.").size(12.0));
+            ui.label(
+                RichText::new(
+                    "Click any column header to sort; click any row to highlight on Map.",
+                )
+                .size(12.0),
+            );
         });
         ui.separator();
 
@@ -6437,9 +6584,17 @@ impl SseWorkstationApp {
                     .spacing([18.0, 4.0])
                     .show(ui, |ui| {
                         ui.label(RichText::new("Planarized Segments:").monospace());
-                        ui.label(RichText::new(format!("{}", self.segments.len())).monospace().strong());
+                        ui.label(
+                            RichText::new(format!("{}", self.segments.len()))
+                                .monospace()
+                                .strong(),
+                        );
                         ui.label(RichText::new("CSR Memory Footprint:").monospace());
-                        ui.label(RichText::new(format!("{:.2} KB", mem_kb)).monospace().strong());
+                        ui.label(
+                            RichText::new(format!("{:.2} KB", mem_kb))
+                                .monospace()
+                                .strong(),
+                        );
                         ui.end_row();
 
                         ui.label(RichText::new("Connected Components:").monospace());
@@ -6451,7 +6606,9 @@ impl SseWorkstationApp {
                         ui.label(RichText::new("Dangling Endpoints (deg==1):").monospace());
                         ui.label(RichText::new(format!("{}", dang_n)).monospace());
                         ui.label(RichText::new("Grade-Separated Unlinks:").monospace());
-                        ui.label(RichText::new(format!("{}", self.grade_unlinks.len())).monospace());
+                        ui.label(
+                            RichText::new(format!("{}", self.grade_unlinks.len())).monospace(),
+                        );
                         ui.end_row();
 
                         ui.label(RichText::new("Ref Seg #0 Bearing:").monospace());
@@ -6482,7 +6639,9 @@ impl SseWorkstationApp {
                                 .monospace(),
                             );
                             ui.label(RichText::new("Elapsed Time:").monospace());
-                            ui.label(RichText::new(format!("{:.2} ms", rep.elapsed_ms)).monospace());
+                            ui.label(
+                                RichText::new(format!("{:.2} ms", rep.elapsed_ms)).monospace(),
+                            );
                             ui.end_row();
 
                             ui.label(RichText::new("Dangles (Raw -> Cleaned):").monospace());
@@ -6506,16 +6665,20 @@ impl SseWorkstationApp {
                             ui.end_row();
 
                             ui.label(RichText::new("Forward Ray Extensions:").monospace());
-                            ui.label(RichText::new(format!("{}", rep.ray_extensions_count)).monospace());
+                            ui.label(
+                                RichText::new(format!("{}", rep.ray_extensions_count)).monospace(),
+                            );
                             ui.label(RichText::new("Lateral T-Connectors:").monospace());
                             ui.label(
-                                RichText::new(format!("{}", rep.lateral_connectors_count)).monospace(),
+                                RichText::new(format!("{}", rep.lateral_connectors_count))
+                                    .monospace(),
                             );
                             ui.end_row();
 
                             ui.label(RichText::new("Pruned Micro-Stubs:").monospace());
                             ui.label(
-                                RichText::new(format!("{}", rep.pruned_micro_stubs_count)).monospace(),
+                                RichText::new(format!("{}", rep.pruned_micro_stubs_count))
+                                    .monospace(),
                             );
                             ui.label(RichText::new("Length Conservation Delta:").monospace());
                             ui.label(
@@ -6559,11 +6722,7 @@ impl SseWorkstationApp {
                     });
 
                 ui.separator();
-                ui.label(
-                    RichText::new("SESSION AUDIT LOG")
-                        .strong()
-                        .color(heading),
-                );
+                ui.label(RichText::new("SESSION AUDIT LOG").strong().color(heading));
                 for entry in self.audit_log_entries.iter().rev().take(25) {
                     ui.label(RichText::new(entry).monospace().size(11.5));
                 }
@@ -7263,9 +7422,12 @@ impl SseWorkstationApp {
 
                             ui.horizontal(|ui| {
                                 ui.label(
-                                    RichText::new(format!("Boundary: {}", self.osm_boundary_source))
-                                        .strong()
-                                        .color(heading),
+                                    RichText::new(format!(
+                                        "Boundary: {}",
+                                        self.osm_boundary_source
+                                    ))
+                                    .strong()
+                                    .color(heading),
                                 );
                                 ui.with_layout(
                                     egui::Layout::right_to_left(egui::Align::Center),
@@ -7310,21 +7472,15 @@ impl SseWorkstationApp {
                                                 Color32::from_rgb(135, 145, 160),
                                                 "Waiting...".to_string(),
                                             ),
-                                            OsmStageState::Running(msg) => (
-                                                "[•] RUNNING",
-                                                accent,
-                                                msg.clone(),
-                                            ),
-                                            OsmStageState::Completed(msg) => (
-                                                "[✓] DONE",
-                                                pass_col,
-                                                msg.clone(),
-                                            ),
-                                            OsmStageState::Failed(msg) => (
-                                                "[!] ERROR",
-                                                fail_col,
-                                                msg.clone(),
-                                            ),
+                                            OsmStageState::Running(msg) => {
+                                                ("[•] RUNNING", accent, msg.clone())
+                                            }
+                                            OsmStageState::Completed(msg) => {
+                                                ("[✓] DONE", pass_col, msg.clone())
+                                            }
+                                            OsmStageState::Failed(msg) => {
+                                                ("[!] ERROR", fail_col, msg.clone())
+                                            }
                                         };
                                         ui.label(
                                             RichText::new(badge).monospace().strong().color(col),
@@ -7365,9 +7521,7 @@ impl SseWorkstationApp {
                                 if ui
                                     .add_sized(
                                         [ui.available_width(), 28.0],
-                                        egui::Button::new(
-                                            self.btn_text("[Cancel Pipeline]"),
-                                        ),
+                                        egui::Button::new(self.btn_text("[Cancel Pipeline]")),
                                     )
                                     .clicked()
                                 {
@@ -7376,9 +7530,7 @@ impl SseWorkstationApp {
                             } else if ui
                                 .add_sized(
                                     [ui.available_width(), 28.0],
-                                    egui::Button::new(
-                                        self.btn_text("[Close Progress Window]"),
-                                    ),
+                                    egui::Button::new(self.btn_text("[Close Progress Window]")),
                                 )
                                 .clicked()
                             {
@@ -7426,28 +7578,22 @@ impl SseWorkstationApp {
                                 });
                             ui.end_row();
                             ui.label("Manual Extend Distance (m):");
-                            ui.add(
-                                egui::Slider::new(
-                                    &mut self.cleaner_config.extend_distance_m,
-                                    1.0..=35.0,
-                                ),
-                            );
+                            ui.add(egui::Slider::new(
+                                &mut self.cleaner_config.extend_distance_m,
+                                1.0..=35.0,
+                            ));
                             ui.end_row();
                             ui.label("Collinear Turn Conservation (°):");
-                            ui.add(
-                                egui::Slider::new(
-                                    &mut self.cleaner_config.max_turn_deflection_deg,
-                                    2.0..=30.0,
-                                ),
-                            );
+                            ui.add(egui::Slider::new(
+                                &mut self.cleaner_config.max_turn_deflection_deg,
+                                2.0..=30.0,
+                            ));
                             ui.end_row();
                             ui.label("Dead-End Stub Pruning (m):");
-                            ui.add(
-                                egui::Slider::new(
-                                    &mut self.cleaner_config.dead_end_stub_len_m,
-                                    0.0..=25.0,
-                                ),
-                            );
+                            ui.add(egui::Slider::new(
+                                &mut self.cleaner_config.dead_end_stub_len_m,
+                                0.0..=25.0,
+                            ));
                             ui.end_row();
                             ui.label("Lateral T-Junction Fallback:");
                             ui.checkbox(&mut self.cleaner_config.lateral_fallback, "Enabled");
@@ -7619,7 +7765,11 @@ impl SseWorkstationApp {
                     });
                     ui.horizontal(|ui| {
                         ui.label("Width (px):");
-                        ui.add(egui::DragValue::new(&mut self.png_width).range(400..=7680).speed(10));
+                        ui.add(
+                            egui::DragValue::new(&mut self.png_width)
+                                .range(400..=7680)
+                                .speed(10),
+                        );
                         ui.add_space(12.0);
                         ui.label("Height (px):");
                         ui.add(
@@ -7683,11 +7833,7 @@ impl SseWorkstationApp {
                         });
 
                     ui.separator();
-                    ui.label(
-                        RichText::new("Layer Overlays:")
-                            .strong()
-                            .color(heading),
-                    );
+                    ui.label(RichText::new("Layer Overlays:").strong().color(heading));
                     ui.checkbox(
                         &mut self.png_draw_legend,
                         "Draw Spectral Color Scale Legend Bar",
@@ -7755,7 +7901,10 @@ impl SseWorkstationApp {
         match action {
             "get_state" => {
                 let vga_cells = self.vga_results.as_ref().map_or(0, |v| v.points.len());
-                let active_agents = self.agent_state.as_ref().map_or(0, |s| s.active_agents.len());
+                let active_agents = self
+                    .agent_state
+                    .as_ref()
+                    .map_or(0, |s| s.active_agents.len());
                 serde_json::json!({
                     "ok": true,
                     "tab_title": self.tab_title,
@@ -7825,7 +7974,12 @@ impl SseWorkstationApp {
                             .and_then(|s| s.to_str())
                             .unwrap_or("Loaded Map")
                             .to_string();
-                        self.load_custom_polylines(fname.clone(), path_str.to_string(), lines, domain);
+                        self.load_custom_polylines(
+                            fname.clone(),
+                            path_str.to_string(),
+                            lines,
+                            domain,
+                        );
                         serde_json::json!({
                             "ok": true,
                             "title": fname,
@@ -7865,7 +8019,10 @@ impl SseWorkstationApp {
                 if let Some(v) = params.get("show_agent_bodies").and_then(|v| v.as_bool()) {
                     self.show_agent_bodies = v;
                 }
-                if let Some(v) = params.get("show_agent_active_trails").and_then(|v| v.as_bool()) {
+                if let Some(v) = params
+                    .get("show_agent_active_trails")
+                    .and_then(|v| v.as_bool())
+                {
                     self.show_agent_active_trails = v;
                 }
                 if let Some(v) = params.get("show_isovists").and_then(|v| v.as_bool()) {
@@ -7935,7 +8092,13 @@ impl SseWorkstationApp {
                 let allow_continuous =
                     !self.agent_manual_single_mode || self.agent_config.release_from_selected_only;
                 if let (Some(vga), Some(st)) = (&self.vga_results, &mut self.agent_state) {
-                    step_agent_simulation_with_mode(vga, st, &self.agent_config, steps, allow_continuous);
+                    step_agent_simulation_with_mode(
+                        vga,
+                        st,
+                        &self.agent_config,
+                        steps,
+                        allow_continuous,
+                    );
                 }
                 self.sync_agent_gate_counts_to_vga();
                 serde_json::json!({"ok": true, "steps_advanced": steps})
@@ -7970,7 +8133,9 @@ impl SseWorkstationApp {
                     Err(e) => serde_json::json!({"ok": false, "error": e}),
                 }
             }
-            other => serde_json::json!({"ok": false, "error": format!("Unknown GUI action '{}'", other)}),
+            other => {
+                serde_json::json!({"ok": false, "error": format!("Unknown GUI action '{}'", other)})
+            }
         }
     }
 }

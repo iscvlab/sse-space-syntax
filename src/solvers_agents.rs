@@ -137,8 +137,10 @@ fn on_look_depthmapx(
                             let target_v = vga.col_indices[idx] as usize;
                             let target_pt =
                                 Point2D::new(vga.points[target_v].x, vga.points[target_v].y);
-                            let dir =
-                                normalize_vec(target_pt.x - current_pos.x, target_pt.y - current_pos.y);
+                            let dir = normalize_vec(
+                                target_pt.x - current_pos.x,
+                                target_pt.y - current_pos.y,
+                            );
                             let bin = bin_from_vec(dir.x, dir.y);
                             return (dir, target_pt, true, bin);
                         }
@@ -517,7 +519,8 @@ pub fn step_agent_simulation_with_mode(
         state.current_step += 1;
 
         // 1. Release new agents via depthmapX Poisson process (invcumpoisson) when continuous release is active
-        if allow_continuous_release && !(config.release_from_selected_only && manual_pins.is_empty())
+        if allow_continuous_release
+            && !(config.release_from_selected_only && manual_pins.is_empty())
         {
             let u01 = rand_u01(&mut state.rng_state);
             let mut to_release = invcumpoisson(u01, release_rate);

@@ -402,8 +402,8 @@ pub fn solve_axial_analysis(
                         }
 
                         if td > nc {
-                            metrics[r_idx][8][local_i] = (0.5 * ((nc - 2) as f64)).ln()
-                                / (((td - nc + 1) as f64).ln());
+                            metrics[r_idx][8][local_i] =
+                                (0.5 * ((nc - 2) as f64)).ln() / (((td - nc + 1) as f64).ln());
                         }
 
                         let l_val = (b_bins - 1) as f64;

@@ -67,9 +67,7 @@ fn send_gui_command(
     let mut stream =
         TcpStream::connect_timeout(&addr, Duration::from_millis(connect_timeout_ms.max(50)))
             .map_err(|e| {
-                format!(
-                    "Could not connect to live sse-desktop.exe GUI on {GUI_BRIDGE_ADDR}: {e}"
-                )
+                format!("Could not connect to live sse-desktop.exe GUI on {GUI_BRIDGE_ADDR}: {e}")
             })?;
 
     let io_timeout = Some(Duration::from_millis(io_timeout_ms.max(250)));
@@ -312,9 +310,9 @@ fn parse_agent_movement_rule(raw: Option<&str>) -> (AgentMovementRule, &'static 
     let key = raw.unwrap_or("standard").trim().to_ascii_lowercase();
     let try_variant = |candidates: &[&str], fallback: AgentMovementRule| -> AgentMovementRule {
         for cand in candidates {
-            if let Ok(rule) = serde_json::from_value::<AgentMovementRule>(Value::String(
-                (*cand).to_string(),
-            )) {
+            if let Ok(rule) =
+                serde_json::from_value::<AgentMovementRule>(Value::String((*cand).to_string()))
+            {
                 return rule;
             }
         }
@@ -322,10 +320,9 @@ fn parse_agent_movement_rule(raw: Option<&str>) -> (AgentMovementRule, &'static 
     };
 
     match key.as_str() {
-        "los_length" | "line_of_sight_length" | "los" | "sel_los" => (
-            AgentMovementRule::LineOfSightLength,
-            "los_length",
-        ),
+        "los_length" | "line_of_sight_length" | "los" | "sel_los" => {
+            (AgentMovementRule::LineOfSightLength, "los_length")
+        }
         "occ_length" | "occlusion_length" => (
             try_variant(
                 &["OcclusionLength", "OccLength", "OccludingLength"],
@@ -732,7 +729,8 @@ fn tool_sse_solve_asa(args: &Value) -> Result<Value, String> {
     };
 
     let stub_ratio = if prune_whiskers { 0.40 } else { 0.0 };
-    let noded_lines = if !clean_first && !prune_whiskers && is_prenoded_segment_map(&working_lines) {
+    let noded_lines = if !clean_first && !prune_whiskers && is_prenoded_segment_map(&working_lines)
+    {
         working_lines
     } else {
         planarize_and_node_pruned(&working_lines, stub_ratio)
@@ -801,7 +799,8 @@ fn tool_sse_solve_asa(args: &Value) -> Result<Value, String> {
         .filter(|v: &Vec<usize>| !v.is_empty())
         .unwrap_or_else(|| if graph.num_nodes > 0 { vec![0] } else { vec![] });
 
-    let step_depth = solve_origin_step_depth(&graph, &origin_ids, f64::INFINITY, RadiusType::Metric);
+    let step_depth =
+        solve_origin_step_depth(&graph, &origin_ids, f64::INFINITY, RadiusType::Metric);
 
     if let Some(out_str) = args
         .get("output_path")
@@ -1008,7 +1007,9 @@ fn tool_sse_solve_vga(args: &Value) -> Result<Value, String> {
     };
 
     if pts.is_empty() {
-        return Err("VGA grid generation produced 0 walkable cells for this floorplan.".to_string());
+        return Err(
+            "VGA grid generation produced 0 walkable cells for this floorplan.".to_string(),
+        );
     }
 
     let eff_cell_m = effective_vga_grid_spacing(&pts, cell_size_m);
@@ -1049,10 +1050,7 @@ fn tool_sse_solve_vga(args: &Value) -> Result<Value, String> {
         indexed.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         for (idx, val) in indexed.into_iter().take(top_k) {
             if let Some(pt) = vga.points.get(idx) {
-                let conn = conn_col
-                    .and_then(|c| c.get(idx))
-                    .copied()
-                    .unwrap_or(0.0);
+                let conn = conn_col.and_then(|c| c.get(idx)).copied().unwrap_or(0.0);
                 hotspots.push(json!({
                     "cell_id": pt.id,
                     "depthmap_ref": pt.depthmap_ref,
@@ -1225,7 +1223,9 @@ fn tool_sse_simulate_visual_agents(args: &Value) -> Result<Value, String> {
                             .enumerate()
                             .filter(|&(u, _)| vga.row_offsets[u + 1] > vga.row_offsets[u])
                             .map(|(u, p)| (u, Point2D::new(p.x, p.y).dist(target)))
-                            .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
+                            .min_by(|a, b| {
+                                a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal)
+                            })
                         {
                             release_cells.push(best_idx);
                         }
@@ -1320,10 +1320,7 @@ fn tool_sse_gui_control(args: &Value) -> Result<Value, String> {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .unwrap_or("get_state");
-    let params = args
-        .get("params")
-        .cloned()
-        .unwrap_or_else(|| json!({}));
+    let params = args.get("params").cloned().unwrap_or_else(|| json!({}));
 
     let resp = send_gui_command(action, params.clone(), 250, 10_000)?;
     Ok(json!({
@@ -1727,9 +1724,7 @@ enum FramingMode {
     ContentLength,
 }
 
-fn read_next_rpc_message<R: BufRead>(
-    reader: &mut R,
-) -> io::Result<Option<(Value, FramingMode)>> {
+fn read_next_rpc_message<R: BufRead>(reader: &mut R) -> io::Result<Option<(Value, FramingMode)>> {
     loop {
         let mut first_line = String::new();
         let n = reader.read_line(&mut first_line)?;
@@ -1784,13 +1779,9 @@ fn read_next_rpc_message<R: BufRead>(
     }
 }
 
-fn write_rpc_response<W: Write>(
-    writer: &mut W,
-    resp: &Value,
-    mode: FramingMode,
-) -> io::Result<()> {
-    let serialized = serde_json::to_string(resp)
-        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+fn write_rpc_response<W: Write>(writer: &mut W, resp: &Value, mode: FramingMode) -> io::Result<()> {
+    let serialized =
+        serde_json::to_string(resp).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
     match mode {
         FramingMode::ContentLength => {
             write!(

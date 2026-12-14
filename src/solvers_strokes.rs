@@ -299,7 +299,10 @@ pub fn solve_natural_roads(lines: &[Polyline], max_deflection_deg: f64) -> Natur
 }
 
 /// Concatenates contiguous line segments into perceptual Natural Road `Polyline` strokes.
-pub fn concatenate_natural_road_strokes(lines: &[Polyline], max_deflection_deg: f64) -> Vec<Polyline> {
+pub fn concatenate_natural_road_strokes(
+    lines: &[Polyline],
+    max_deflection_deg: f64,
+) -> Vec<Polyline> {
     let res = solve_natural_roads(lines, max_deflection_deg);
     res.strokes
         .into_iter()

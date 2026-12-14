@@ -292,7 +292,11 @@ fn solve_asa_tulip_directed(
                             let mut rbin = coverage.trailing_zeros() as usize;
                             rbinbase = rbin;
                             let prev_u = lineindex.prev_ref as usize;
-                            let prev_d = if lineindex.prev_dir == 1 { 0usize } else { 1usize };
+                            let prev_d = if lineindex.prev_dir == 1 {
+                                0usize
+                            } else {
+                                1usize
+                            };
                             while rbin < r_count {
                                 if ((coverage >> rbin) & 1) == 1 {
                                     audit_depth[rbin][ref_i][dir] = depthlevel;
@@ -309,8 +313,7 @@ fn solve_asa_tulip_directed(
                         }
 
                         if lineindex.dir != -1 {
-                            for &(conn_dir, conn_ref_u32, w_f32) in &graph.forward_segconns[ref_i]
-                            {
+                            for &(conn_dir, conn_ref_u32, w_f32) in &graph.forward_segconns[ref_i] {
                                 let conn_ref = conn_ref_u32 as usize;
                                 let cd_idx = if conn_dir == 1 { 0usize } else { 1usize };
                                 if (uncovered[conn_ref][cd_idx] & coverage) != 0 {
@@ -349,10 +352,9 @@ fn solve_asa_tulip_directed(
                                     }
                                     if rbin < r_count && (coverage >> rbin) != 0 {
                                         let next_cov = (coverage >> rbin) << rbin;
-                                        let b_idx = (currentbin
-                                            + tulip_bins
-                                            + (extradepth as usize))
-                                            % tulip_bins;
+                                        let b_idx =
+                                            (currentbin + tulip_bins + (extradepth as usize))
+                                                % tulip_bins;
                                         insert_tulip_bin(
                                             &mut bins[b_idx],
                                             TulipSegData {
@@ -411,10 +413,9 @@ fn solve_asa_tulip_directed(
                                     }
                                     if rbin < r_count && (coverage >> rbin) != 0 {
                                         let next_cov = (coverage >> rbin) << rbin;
-                                        let b_idx = (currentbin
-                                            + tulip_bins
-                                            + (extradepth as usize))
-                                            % tulip_bins;
+                                        let b_idx =
+                                            (currentbin + tulip_bins + (extradepth as usize))
+                                                % tulip_bins;
                                         insert_tulip_bin(
                                             &mut bins[b_idx],
                                             TulipSegData {
@@ -717,7 +718,10 @@ fn solve_asa_tulip_directed(
         }
 
         attributes.insert(format!("Choice_{}", r_label), choice_primary.clone());
-        attributes.insert(format!("Integration_{}", r_label), closeness_primary.clone());
+        attributes.insert(
+            format!("Integration_{}", r_label),
+            closeness_primary.clone(),
+        );
         attributes.insert(format!("Total_Depth_{}", r_label), td_primary.clone());
         attributes.insert(format!("Mean_Depth_{}", r_label), mean_depth);
         attributes.insert(format!("Node_Count_{}", r_label), node_count.clone());
@@ -725,7 +729,10 @@ fn solve_asa_tulip_directed(
         attributes.insert(format!("NAIN_{}", r_label), nain);
 
         // Also expose unweighted & weighted T1024 columns explicitly for 1-to-1 depthmapX column lookup
-        attributes.insert(format!("T1024_Choice_{}", r_label), choice_unw_all[k].clone());
+        attributes.insert(
+            format!("T1024_Choice_{}", r_label),
+            choice_unw_all[k].clone(),
+        );
         attributes.insert(
             format!("T1024_Choice_Wgt_{}", r_label),
             choice_wgt_all[k].clone(),
@@ -839,11 +846,7 @@ pub fn solve_angular_segment_analysis(graph: &CSRDualGraph, config: &AsaConfig) 
             (w_node.into_iter().map(|w| w / mean_w).collect(), true)
         }
         WeightMode::Custom => {
-            let w_node: Vec<f64> = graph
-                .segment_weights
-                .iter()
-                .map(|&w| w.max(1e-3))
-                .collect();
+            let w_node: Vec<f64> = graph.segment_weights.iter().map(|&w| w.max(1e-3)).collect();
             let mean_w = (w_node.iter().sum::<f64>() / (n as f64)).max(1e-6);
             (w_node.into_iter().map(|w| w / mean_w).collect(), true)
         }
@@ -892,7 +895,9 @@ pub fn solve_angular_segment_analysis(graph: &CSRDualGraph, config: &AsaConfig) 
     let prune_dijkstra = !any_global && same_mode;
 
     let num_sources = sources.len();
-    let n_chunks = num_sources.min(rayon::current_num_threads().max(1) * 2).max(1);
+    let n_chunks = num_sources
+        .min(rayon::current_num_threads().max(1) * 2)
+        .max(1);
 
     struct ChunkOutput {
         choice: Vec<Vec<f64>>,
@@ -1317,11 +1322,7 @@ pub fn solve_origin_step_depth(
 ) -> StepDepthResults {
     let t0 = Instant::now();
     let n = graph.num_nodes;
-    let mut valid_origins: Vec<usize> = origin_ids
-        .iter()
-        .copied()
-        .filter(|&idx| idx < n)
-        .collect();
+    let mut valid_origins: Vec<usize> = origin_ids.iter().copied().filter(|&idx| idx < n).collect();
     valid_origins.sort_unstable();
     valid_origins.dedup();
 
@@ -1507,12 +1508,24 @@ mod tests {
                     assert!(td[i].is_finite(), "sampled node {i} TD must be finite");
                     assert!(nc[i].is_finite(), "sampled node {i} NC must be finite");
                     assert!(nain[i].is_finite(), "sampled node {i} NAIN must be finite");
-                    assert!(nain_norm[i].is_finite(), "sampled node {i} NAIN_Norm must be finite");
+                    assert!(
+                        nain_norm[i].is_finite(),
+                        "sampled node {i} NAIN_Norm must be finite"
+                    );
                 } else {
-                    assert!(td[i].is_nan(), "unsampled node {i} TD must be NaN (no index copy)");
-                    assert!(nc[i].is_nan(), "unsampled node {i} NC must be NaN (no index copy)");
+                    assert!(
+                        td[i].is_nan(),
+                        "unsampled node {i} TD must be NaN (no index copy)"
+                    );
+                    assert!(
+                        nc[i].is_nan(),
+                        "unsampled node {i} NC must be NaN (no index copy)"
+                    );
                     assert!(nain[i].is_nan(), "unsampled node {i} NAIN must be NaN");
-                    assert!(nain_norm[i].is_nan(), "unsampled node {i} NAIN_Norm must be NaN");
+                    assert!(
+                        nain_norm[i].is_nan(),
+                        "unsampled node {i} NAIN_Norm must be NaN"
+                    );
                 }
             }
         }

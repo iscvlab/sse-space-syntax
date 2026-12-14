@@ -7,7 +7,7 @@
 //! - `sse-cli strokes <input_file> --output <out.csv> [--deflection 45]`
 //! - `sse-cli vga [--preset gallery] --output <out.csv>`
 
-use sse_core::benchmarks::{BenchmarkPreset, load_benchmark};
+use sse_core::benchmarks::{load_benchmark, BenchmarkPreset};
 use sse_core::cleaner::clean_network_adaptive_watertight;
 use sse_core::io::{
     export_segments_csv, export_segments_dxf, export_segments_geojson, export_segments_mif_mid,
@@ -83,10 +83,7 @@ fn run_self_test_suite() -> Result<(), String> {
         "| {:<36} | {:<26} | {:>10} | {:<6} |",
         "Verification / Benchmark Suite", "Key Invariant / Metric", "Time (ms)", "Status"
     );
-    println!(
-        "|{:-<38}|{:-<28}|{:-<12}|{:-<8}|",
-        "", "", "", ""
-    );
+    println!("|{:-<38}|{:-<28}|{:-<12}|{:-<8}|", "", "", "", "");
 
     // 1. Benchmark A: 1D 3-Segment Collinear Chain (Choice = [0, 2, 0], MD = [150, 100, 150])
     let t_a = Instant::now();
@@ -177,10 +174,7 @@ fn run_self_test_suite() -> Result<(), String> {
     }
     println!(
         "| {:<36} | {:<26} | {:>10.3} | {:<6} |",
-        "UL-08 Closed-Loop Guard (osmnx#1410)",
-        "sinuosity=None circ=None",
-        ms_loop,
-        "PASS"
+        "UL-08 Closed-Loop Guard (osmnx#1410)", "sinuosity=None circ=None", ms_loop, "PASS"
     );
 
     // 4. Preset 1: UCL Barnsbury Street Network (MIF — 178 segments, Cleaner + CSR + ASA + Step Depth)
@@ -329,7 +323,11 @@ fn run_self_test_suite() -> Result<(), String> {
     println!(
         "| {:<36} | {:<26} | {:>10.3} | {:<6} |",
         "Preset 4: UCL Multi-Room (rooms.dxf)",
-        format!("cells={} cols={}", rooms_pts.len(), rooms_vga.attributes.len()),
+        format!(
+            "cells={} cols={}",
+            rooms_pts.len(),
+            rooms_vga.attributes.len()
+        ),
         ms_rooms,
         "PASS"
     );
@@ -579,7 +577,9 @@ fn run_cli(args: &[String]) -> Result<(), String> {
                 );
             })
         }
-        other => Err(format!("Unknown subcommand '{other}'. Run 'sse-cli --help' for usage.")),
+        other => Err(format!(
+            "Unknown subcommand '{other}'. Run 'sse-cli --help' for usage."
+        )),
     }
 }
 

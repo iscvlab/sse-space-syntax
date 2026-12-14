@@ -422,7 +422,10 @@ pub fn trim_axial_overshoot_whiskers(lines: &[Polyline], stub_removal_ratio: f64
             }
         } else if dedup.len() == 1 {
             let hit_t = dedup[0];
-            if !start_contact[i] && hit_t <= stub_removal_ratio && (1.0 - hit_t) > stub_removal_ratio {
+            if !start_contact[i]
+                && hit_t <= stub_removal_ratio
+                && (1.0 - hit_t) > stub_removal_ratio
+            {
                 t0 = hit_t;
             } else if !end_contact[i]
                 && (1.0 - hit_t) <= stub_removal_ratio
@@ -438,9 +441,7 @@ pub fn trim_axial_overshoot_whiskers(lines: &[Polyline], stub_removal_ratio: f64
             let a = Point2D::new(s.p0.x + t0 * dx, s.p0.y + t0 * dy);
             let b = Point2D::new(s.p0.x + t1 * dx, s.p0.y + t1 * dy);
             if a.dist(b) > 0.01 {
-                out.push(
-                    Polyline::new(vec![a, b]).with_meta(s.level, s.highway, s.name),
-                );
+                out.push(Polyline::new(vec![a, b]).with_meta(s.level, s.highway, s.name));
             }
         }
     }
@@ -824,7 +825,11 @@ pub fn collinear_join_with_turn_conservation(
             }
             let c1 = &l1.coords;
             let c2 = &l2.coords;
-            let pt = if is_start1 { c1[0] } else { *c1.last().unwrap() };
+            let pt = if is_start1 {
+                c1[0]
+            } else {
+                *c1.last().unwrap()
+            };
             let prev1 = if is_start1 { c1[1] } else { c1[c1.len() - 2] };
             let next2 = if is_start2 { c2[1] } else { c2[c2.len() - 2] };
             let v1 = (pt.x - prev1.x, pt.y - prev1.y);
@@ -1230,9 +1235,7 @@ pub fn clean_network_adaptive_watertight(
                 let d = origin.dist(ipt);
                 let sin_ang = (1.0 - abs_dot * abs_dot).max(0.0).sqrt().max(0.5);
                 let d_perp = d * sin_ang;
-                if d > 0.02
-                    && d < min_hit_dist
-                    && (d <= effective_dist || d_perp <= effective_dist)
+                if d > 0.02 && d < min_hit_dist && (d <= effective_dist || d_perp <= effective_dist)
                 {
                     min_hit_dist = d;
                     best_hit = Some(Point2D::new(
@@ -1302,9 +1305,8 @@ pub fn clean_network_adaptive_watertight(
     }
 
     // Step 3: Trim & Planarize + Micro-Stub Pruning
-    let mut all_elements = Vec::with_capacity(
-        segments.len() + ray_extensions.len() + lateral_extensions.len(),
-    );
+    let mut all_elements =
+        Vec::with_capacity(segments.len() + ray_extensions.len() + lateral_extensions.len());
     all_elements.extend(segments.iter().cloned());
     all_elements.extend(ray_extensions.iter().cloned());
     all_elements.extend(lateral_extensions.iter().cloned());
@@ -1329,9 +1331,8 @@ pub fn clean_network_adaptive_watertight(
     for pl in planar_lines {
         let p0 = pl.coords[0].key_mm();
         let p1 = pl.coords.last().unwrap().key_mm();
-        let is_dangle =
-            deg_planar.get(&p0).copied().unwrap_or(0) == 1
-                || deg_planar.get(&p1).copied().unwrap_or(0) == 1;
+        let is_dangle = deg_planar.get(&p0).copied().unwrap_or(0) == 1
+            || deg_planar.get(&p1).copied().unwrap_or(0) == 1;
         if is_dangle && pl.length() < stub_cutoff {
             total_trimmed_tails += 1;
             continue;

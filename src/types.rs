@@ -24,13 +24,19 @@ impl Point2D {
     /// 1mm topological vertex key `(round(x * 1000), round(y * 1000))`.
     #[inline]
     pub fn key_mm(self) -> (i64, i64) {
-        ((self.x * 1000.0).round() as i64, (self.y * 1000.0).round() as i64)
+        (
+            (self.x * 1000.0).round() as i64,
+            (self.y * 1000.0).round() as i64,
+        )
     }
 
     /// 1cm topological vertex key `(round(x * 100), round(y * 100))`.
     #[inline]
     pub fn key_cm(self) -> (i64, i64) {
-        ((self.x * 100.0).round() as i64, (self.y * 100.0).round() as i64)
+        (
+            (self.x * 100.0).round() as i64,
+            (self.y * 100.0).round() as i64,
+        )
     }
 }
 
@@ -58,7 +64,12 @@ impl Polyline {
         self
     }
 
-    pub fn with_meta(mut self, level: f64, highway: impl Into<String>, name: impl Into<String>) -> Self {
+    pub fn with_meta(
+        mut self,
+        level: f64,
+        highway: impl Into<String>,
+        name: impl Into<String>,
+    ) -> Self {
         self.level = level;
         self.highway = highway.into();
         self.name = name.into();
@@ -66,10 +77,7 @@ impl Polyline {
     }
 
     pub fn length(&self) -> f64 {
-        self.coords
-            .windows(2)
-            .map(|w| w[0].dist(w[1]))
-            .sum()
+        self.coords.windows(2).map(|w| w[0].dist(w[1])).sum()
     }
 
     pub fn chord_length(&self) -> f64 {
@@ -614,17 +622,17 @@ pub fn depthmapx_color_rgb(t: f64, palette: ColorPalette) -> [u8; 3] {
     match palette {
         ColorPalette::DepthmapClassic => {
             const STOPS: [[u8; 3]; 11] = [
-                [51, 51, 221],   // 0.0 Deep Blue
-                [51, 136, 221],  // 0.1 Royal Cyan-Blue
-                [34, 204, 221],  // 0.2 Cyan
-                [34, 204, 170],  // 0.3 Blue-Green
-                [34, 221, 136],  // 0.4 Spring Green
-                [136, 221, 34],  // 0.5 Lime Green
-                [204, 221, 34],  // 0.6 Yellow-Green
-                [255, 204, 34],  // 0.7 Warm Yellow
-                [255, 153, 34],  // 0.8 Orange
-                [255, 85, 34],   // 0.9 Red-Orange
-                [221, 34, 34],   // 1.0 Crimson Red
+                [51, 51, 221],  // 0.0 Deep Blue
+                [51, 136, 221], // 0.1 Royal Cyan-Blue
+                [34, 204, 221], // 0.2 Cyan
+                [34, 204, 170], // 0.3 Blue-Green
+                [34, 221, 136], // 0.4 Spring Green
+                [136, 221, 34], // 0.5 Lime Green
+                [204, 221, 34], // 0.6 Yellow-Green
+                [255, 204, 34], // 0.7 Warm Yellow
+                [255, 153, 34], // 0.8 Orange
+                [255, 85, 34],  // 0.9 Red-Orange
+                [221, 34, 34],  // 1.0 Crimson Red
             ];
             let scaled = t * 10.0;
             let idx = (scaled.floor() as usize).min(9);

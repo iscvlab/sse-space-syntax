@@ -16,8 +16,7 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Check formatting (advisory)
-        continue-on-error: true
+      - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Check core, CLI & MCP build cleanly
         run: cargo check --lib --bin sse-cli --bin sse-mcp

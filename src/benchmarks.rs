@@ -36,7 +36,9 @@ impl BenchmarkPreset {
             Self::AxialStarDiamond => "UCL Barnsbury Extended Street & Axial Network (London, DXF)",
             Self::ArchitecturalGalleryVga => "UCL National Gallery Floorplan (gallery.dxf)",
             Self::UclRoomsFloorplan => "UCL Multi-Room Architectural Plan (rooms.dxf)",
-            Self::RingRoadCulDeSacLoop => "Ring-Road & Cul-de-Sac Loops (osmnx#1410 Sinuosity Guard)",
+            Self::RingRoadCulDeSacLoop => {
+                "Ring-Road & Cul-de-Sac Loops (osmnx#1410 Sinuosity Guard)"
+            }
         }
     }
 
@@ -104,9 +106,8 @@ fn scale_polylines(lines: Vec<Polyline>, factor: f64) -> Vec<Polyline> {
 }
 
 fn build_architectural_gallery_vga() -> BenchmarkDataset {
-    let raw =
-        crate::io::load_dxf_str(include_str!("../examples/ucl_depthmapx/gallery.dxf"))
-            .unwrap_or_default();
+    let raw = crate::io::load_dxf_str(include_str!("../examples/ucl_depthmapx/gallery.dxf"))
+        .unwrap_or_default();
     // Scale 1:5 paper units into metric floorplan coordinates so 0.30 m grid = 1,866 cells (exact UCL depthmapX gallery VGA resolution)
     let obstacles = scale_polylines(raw, 5.0);
     let lines = obstacles.clone();
@@ -122,9 +123,8 @@ fn build_architectural_gallery_vga() -> BenchmarkDataset {
 }
 
 fn build_ucl_rooms_floorplan() -> BenchmarkDataset {
-    let raw =
-        crate::io::load_dxf_str(include_str!("../examples/ucl_depthmapx/rooms.dxf"))
-            .unwrap_or_default();
+    let raw = crate::io::load_dxf_str(include_str!("../examples/ucl_depthmapx/rooms.dxf"))
+        .unwrap_or_default();
     let obstacles = scale_polylines(raw, 1.2);
     let lines = obstacles.clone();
 
@@ -148,7 +148,10 @@ fn build_ring_road_cul_de_sac_loop() -> BenchmarkDataset {
     let r_outer = 200.0;
     for k in 0..=16 {
         let ang = (k as f64) * (2.0 * PI / 16.0);
-        outer_ring.push(Point2D::new(cx + r_outer * ang.cos(), cy + r_outer * ang.sin()));
+        outer_ring.push(Point2D::new(
+            cx + r_outer * ang.cos(),
+            cy + r_outer * ang.sin(),
+        ));
     }
     // Force exact closure so chord_length() == 0.0
     if let Some(&first) = outer_ring.first() {
@@ -163,7 +166,10 @@ fn build_ring_road_cul_de_sac_loop() -> BenchmarkDataset {
     let r_inner = 60.0;
     for k in 0..=12 {
         let ang = (k as f64) * (2.0 * PI / 12.0);
-        inner_ring.push(Point2D::new(cx + r_inner * ang.cos(), cy + r_inner * ang.sin()));
+        inner_ring.push(Point2D::new(
+            cx + r_inner * ang.cos(),
+            cy + r_inner * ang.sin(),
+        ));
     }
     if let Some(&first) = inner_ring.first() {
         if let Some(last) = inner_ring.last_mut() {
@@ -176,10 +182,15 @@ fn build_ring_road_cul_de_sac_loop() -> BenchmarkDataset {
     for k in 0..4 {
         let ang = (k as f64) * (PI / 2.0);
         let p0 = Point2D::new(cx + r_inner * ang.cos(), cy + r_inner * ang.sin());
-        let p1 = Point2D::new(cx + (r_outer + 80.0) * ang.cos(), cy + (r_outer + 80.0) * ang.sin());
-        lines.push(
-            Polyline::new(vec![p0, p1]).with_meta(0.0, "primary", format!("Arterial Connector {}", k + 1)),
+        let p1 = Point2D::new(
+            cx + (r_outer + 80.0) * ang.cos(),
+            cy + (r_outer + 80.0) * ang.sin(),
         );
+        lines.push(Polyline::new(vec![p0, p1]).with_meta(
+            0.0,
+            "primary",
+            format!("Arterial Connector {}", k + 1),
+        ));
     }
 
     // 2 Cul-de-sac bulb loops attached to the outer ring
@@ -198,7 +209,8 @@ fn build_ring_road_cul_de_sac_loop() -> BenchmarkDataset {
 
     BenchmarkDataset {
         name: "Ring-Road & Cul-de-Sac Loops",
-        subtitle: "Closed orbital loops + arterial spokes verifying osmnx#1410 zero-chord sinuosity guard",
+        subtitle:
+            "Closed orbital loops + arterial spokes verifying osmnx#1410 zero-chord sinuosity guard",
         lines,
         boundary_rings: Vec::new(),
         obstacles: Vec::new(),

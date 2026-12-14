@@ -3,8 +3,10 @@
 //! Supports GeoJSON, CSV (WKT / endpoint columns), AutoCAD DXF (`AC1018`), MapInfo `MIF/MID`,
 //! OpenStreetMap `.osm` XML, and live Overpass API JSON fetching via `ureq`.
 
-use crate::types::{ColorPalette, Point2D, Polyline, SegmentRecord, SummaryStats, VgaResults, depthmapx_color_rgb};
-use serde_json::{Value, json};
+use crate::types::{
+    depthmapx_color_rgb, ColorPalette, Point2D, Polyline, SegmentRecord, SummaryStats, VgaResults,
+};
+use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::Write;
@@ -623,8 +625,10 @@ pub fn load_osm_xml_str(content: &str) -> Result<Vec<Polyline>, String> {
         } else if in_way && line.starts_with("</way>") {
             in_way = false;
             if !way_highway.is_empty() && !way_area {
-                let coords: Vec<Point2D> =
-                    way_nds.iter().filter_map(|id| nodes.get(id).copied()).collect();
+                let coords: Vec<Point2D> = way_nds
+                    .iter()
+                    .filter_map(|id| nodes.get(id).copied())
+                    .collect();
                 if coords.len() >= 2 {
                     ways.push(Polyline::new(coords).with_meta(
                         way_level,
@@ -866,8 +870,7 @@ pub fn utm_to_wgs84_lon_lat(easting_m: f64, northing_m: f64, zone: u32, north: b
 
     let lat_rad = phi1
         - (n1 * tan_p / r1)
-            * (d2 / 2.0
-                - (5.0 + 3.0 * t1 + 10.0 * c1 - 4.0 * c1 * c1 - 9.0 * ep2) * d4 / 24.0
+            * (d2 / 2.0 - (5.0 + 3.0 * t1 + 10.0 * c1 - 4.0 * c1 * c1 - 9.0 * ep2) * d4 / 24.0
                 + (61.0 + 90.0 * t1 + 298.0 * c1 + 45.0 * t1 * t1 - 252.0 * ep2 - 3.0 * c1 * c1)
                     * d6
                     / 720.0);
@@ -904,8 +907,8 @@ fn point_in_polygon_latlon(lat: f64, lon: f64, poly: &[(f64, f64)]) -> bool {
     for i in 0..n {
         let (yi, xi) = poly[i];
         let (yj, xj) = poly[j];
-        let intersect = ((yi > lat) != (yj > lat))
-            && (lon < (xj - xi) * (lat - yi) / ((yj - yi) + 1e-15) + xi);
+        let intersect =
+            ((yi > lat) != (yj > lat)) && (lon < (xj - xi) * (lat - yi) / ((yj - yi) + 1e-15) + xi);
         if intersect {
             inside = !inside;
         }
@@ -951,7 +954,13 @@ pub fn geocode_osm_location(query: &str) -> Result<OsmGeocodedLocation, String> 
     // 1. Check if the query is a direct numeric coordinate pair: "13.7446, 100.5331" or "13.7446 100.5331"
     let cleaned_nums: String = trimmed
         .chars()
-        .map(|c| if c == ',' || c == ';' || c == '/' { ' ' } else { c })
+        .map(|c| {
+            if c == ',' || c == ';' || c == '/' {
+                ' '
+            } else {
+                c
+            }
+        })
         .collect();
     let parts: Vec<&str> = cleaned_nums.split_whitespace().collect();
     if parts.len() == 2 {
@@ -962,7 +971,9 @@ pub fn geocode_osm_location(query: &str) -> Result<OsmGeocodedLocation, String> 
                 } else if v1.abs() <= 85.0 && v0.abs() <= 180.0 {
                     (v1, v0)
                 } else {
-                    return Err(format!("Coordinates ({v0}, {v1}) out of valid WGS84 range."));
+                    return Err(format!(
+                        "Coordinates ({v0}, {v1}) out of valid WGS84 range."
+                    ));
                 };
                 let d_lat = 0.0060;
                 let d_lon = 0.0075;
@@ -1009,11 +1020,19 @@ pub fn geocode_osm_location(query: &str) -> Result<OsmGeocodedLocation, String> 
 
     let lat = first
         .get("lat")
-        .and_then(|v| v.as_str().and_then(|s| s.parse::<f64>().ok()).or_else(|| v.as_f64()))
+        .and_then(|v| {
+            v.as_str()
+                .and_then(|s| s.parse::<f64>().ok())
+                .or_else(|| v.as_f64())
+        })
         .ok_or_else(|| "Nominatim result missing 'lat'".to_string())?;
     let lon = first
         .get("lon")
-        .and_then(|v| v.as_str().and_then(|s| s.parse::<f64>().ok()).or_else(|| v.as_f64()))
+        .and_then(|v| {
+            v.as_str()
+                .and_then(|s| s.parse::<f64>().ok())
+                .or_else(|| v.as_f64())
+        })
         .ok_or_else(|| "Nominatim result missing 'lon'".to_string())?;
     let display_name = first
         .get("display_name")
@@ -1235,7 +1254,12 @@ where
             on_progress(
                 1,
                 14.0 + (m_idx as f32) * 5.0,
-                format!("Querying Overpass mirror ({}/{}) {}...", m_idx + 1, MIRRORS.len(), endpoint),
+                format!(
+                    "Querying Overpass mirror ({}/{}) {}...",
+                    m_idx + 1,
+                    MIRRORS.len(),
+                    endpoint
+                ),
             );
             match agent
                 .post(endpoint)
@@ -1357,9 +1381,7 @@ where
                     || point_in_polygon_latlon(p1.y, p1.x, &clean_poly)
                     || point_in_polygon_latlon(mid_lat, mid_lon, &clean_poly)
             } else {
-                inside_bbox(p0.y, p0.x)
-                    || inside_bbox(p1.y, p1.x)
-                    || inside_bbox(mid_lat, mid_lon)
+                inside_bbox(p0.y, p0.x) || inside_bbox(p1.y, p1.x) || inside_bbox(mid_lat, mid_lon)
             };
             if keep {
                 if current_run.is_empty() {
@@ -1367,13 +1389,11 @@ where
                 }
                 current_run.push(p1);
             } else if current_run.len() >= 2 {
-                lines.push(
-                    Polyline::new(std::mem::take(&mut current_run)).with_meta(
-                        level,
-                        hw.clone(),
-                        name.clone(),
-                    ),
-                );
+                lines.push(Polyline::new(std::mem::take(&mut current_run)).with_meta(
+                    level,
+                    hw.clone(),
+                    name.clone(),
+                ));
             } else {
                 current_run.clear();
             }
@@ -1417,7 +1437,11 @@ fn read_f64_endian(bytes: &[u8], offset: usize, little_endian: bool) -> Option<f
     } else {
         f64::from_be_bytes(arr)
     };
-    if v.is_finite() { Some(v) } else { None }
+    if v.is_finite() {
+        Some(v)
+    } else {
+        None
+    }
 }
 
 fn read_u32_endian(bytes: &[u8], offset: usize, little_endian: bool) -> Option<u32> {
@@ -1553,7 +1577,9 @@ fn parse_wkb_geometry(
 
 /// Scans an OGC GeoPackage (`.gpkg`) SQLite file for `GeoPackageBinaryHeader` (`"GP"`) geometry blobs
 /// and extracts all polygon/polyline coordinate rings along with the detected `srs_id`.
-fn extract_gpkg_rings_and_srid(bytes: &[u8]) -> Result<(Vec<Vec<(f64, f64)>>, Option<i32>), String> {
+fn extract_gpkg_rings_and_srid(
+    bytes: &[u8],
+) -> Result<(Vec<Vec<(f64, f64)>>, Option<i32>), String> {
     if bytes.len() < 16 {
         return Err("GeoPackage file is too small.".to_string());
     }
@@ -1595,7 +1621,11 @@ fn extract_gpkg_rings_and_srid(bytes: &[u8]) -> Result<(Vec<Vec<(f64, f64)>>, Op
                                 read_f64_endian(bytes, idx + 24, header_le),
                                 read_f64_endian(bytes, idx + 32, header_le),
                             ) {
-                                if max_x > min_x && max_y > min_y && min_x.abs() < 2.0e7 && max_y.abs() < 2.0e7 {
+                                if max_x > min_x
+                                    && max_y > min_y
+                                    && min_x.abs() < 2.0e7
+                                    && max_y.abs() < 2.0e7
+                                {
                                     envelope_rings.push(vec![
                                         (min_x, min_y),
                                         (max_x, min_y),
@@ -1630,7 +1660,9 @@ fn extract_gpkg_rings_and_srid(bytes: &[u8]) -> Result<(Vec<Vec<(f64, f64)>>, Op
         rings = envelope_rings;
     }
     if rings.is_empty() {
-        return Err("No valid GeoPackage (GPB/WKB) boundary geometries found in .gpkg file.".to_string());
+        return Err(
+            "No valid GeoPackage (GPB/WKB) boundary geometries found in .gpkg file.".to_string(),
+        );
     }
     Ok((rings, detected_srid))
 }
@@ -1703,8 +1735,8 @@ pub fn load_osm_boundary_file(
     let mut explicit_srid: Option<i32> = None;
 
     if ext == "gpkg" {
-        let bytes =
-            fs::read(path).map_err(|e| format!("Failed to read GeoPackage '{}': {e}", path.display()))?;
+        let bytes = fs::read(path)
+            .map_err(|e| format!("Failed to read GeoPackage '{}': {e}", path.display()))?;
         let (rings, srid) = extract_gpkg_rings_and_srid(&bytes)?;
         raw_rings = rings;
         explicit_srid = srid;
@@ -1776,7 +1808,10 @@ pub fn load_osm_boundary_file(
     }
 
     if raw_rings.is_empty() {
-        return Err(format!("No boundary coordinates found in '{}'.", path.display()));
+        return Err(format!(
+            "No boundary coordinates found in '{}'.",
+            path.display()
+        ));
     }
 
     // Choose best outer polygon ring (largest enclosed area if >= 3 vertices, else convex hull of all vertices)
@@ -1816,7 +1851,10 @@ pub fn load_osm_boundary_file(
     }
 
     if best_ring.len() < 3 {
-        return Err("Boundary file must contain at least 3 non-collinear vertices or a bounding box.".to_string());
+        return Err(
+            "Boundary file must contain at least 3 non-collinear vertices or a bounding box."
+                .to_string(),
+        );
     }
 
     // Convert (x, y) to WGS84 (lat, lon)
@@ -1866,7 +1904,11 @@ pub fn load_osm_boundary_file(
         for &(x, y) in &best_ring {
             poly_lat_lon.push((y, x));
         }
-    } else if sample_x >= 100_000.0 && sample_x <= 900_000.0 && sample_y >= 0.0 && sample_y <= 10_000_000.0 {
+    } else if sample_x >= 100_000.0
+        && sample_x <= 900_000.0
+        && sample_y >= 0.0
+        && sample_y <= 10_000_000.0
+    {
         crs_label = format!(
             "Auto-UTM Zone {}{}",
             ref_zone,
@@ -1905,12 +1947,7 @@ pub fn load_osm_boundary_file(
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or("boundary");
-    let source_summary = format!(
-        "{} ({} vertices, {})",
-        fname,
-        poly_lat_lon.len(),
-        crs_label
-    );
+    let source_summary = format!("{} ({} vertices, {})", fname, poly_lat_lon.len(), crs_label);
 
     Ok(ImportedBoundary {
         polygon_lat_lon: poly_lat_lon,
@@ -2096,13 +2133,24 @@ pub fn export_segments_mif_mid(
         .map_err(|e| format!("Failed to create MID '{}': {e}", mid_path.display()))?;
 
     let attr_keys: Vec<&String> = attributes.keys().collect();
-    writeln!(mif, "Version 300\nCharset \"WindowsLatin1\"\nDelimiter \",\"").map_err(|e| e.to_string())?;
+    writeln!(
+        mif,
+        "Version 300\nCharset \"WindowsLatin1\"\nDelimiter \",\""
+    )
+    .map_err(|e| e.to_string())?;
     writeln!(mif, "Columns {}", 3 + attr_keys.len()).map_err(|e| e.to_string())?;
-    writeln!(mif, "  Ref Integer\n  Length_m Float\n  Azimuth_deg Float").map_err(|e| e.to_string())?;
+    writeln!(mif, "  Ref Integer\n  Length_m Float\n  Azimuth_deg Float")
+        .map_err(|e| e.to_string())?;
     for k in &attr_keys {
         let clean_name: String = k
             .chars()
-            .map(|c| if c.is_alphanumeric() || c == '_' { c } else { '_' })
+            .map(|c| {
+                if c.is_alphanumeric() || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
             .collect();
         writeln!(mif, "  {clean_name} Float").map_err(|e| e.to_string())?;
     }

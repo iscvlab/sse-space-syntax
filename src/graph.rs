@@ -50,8 +50,14 @@ pub fn detect_grade_unlinks(segments: &[SegmentRecord]) -> Vec<(usize, usize)> {
 
     let mut endpoint_map: HashMap<(i64, i64), Vec<(usize, u8)>> = HashMap::new();
     for (i, seg) in segments.iter().enumerate() {
-        endpoint_map.entry(seg.p0.key_cm()).or_default().push((i, 0));
-        endpoint_map.entry(seg.p1.key_cm()).or_default().push((i, 1));
+        endpoint_map
+            .entry(seg.p0.key_cm())
+            .or_default()
+            .push((i, 0));
+        endpoint_map
+            .entry(seg.p1.key_cm())
+            .or_default()
+            .push((i, 1));
     }
 
     let mut unlinks: BTreeSet<(usize, usize)> = BTreeSet::new();
@@ -116,10 +122,8 @@ impl CSRDualGraph {
         angular_weight_ratio: f64,
     ) -> Self {
         let n = segments.len();
-        let mut unlinks_set: HashSet<(usize, usize)> = unlinks
-            .iter()
-            .map(|&(a, b)| (a.min(b), a.max(b)))
-            .collect();
+        let mut unlinks_set: HashSet<(usize, usize)> =
+            unlinks.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect();
         for pair in detect_grade_unlinks(segments) {
             unlinks_set.insert(pair);
         }
@@ -143,8 +147,14 @@ impl CSRDualGraph {
             fw_dirs[i] = (dx, dy);
             bk_dirs[i] = (-dx, -dy);
 
-            endpoint_map.entry(seg.p0.key_cm()).or_default().push((i, 0));
-            endpoint_map.entry(seg.p1.key_cm()).or_default().push((i, 1));
+            endpoint_map
+                .entry(seg.p0.key_cm())
+                .or_default()
+                .push((i, 0));
+            endpoint_map
+                .entry(seg.p1.key_cm())
+                .or_default()
+                .push((i, 1));
         }
 
         // adj[u] maps target_v -> (weight, avg_len, ang_cost)
@@ -171,8 +181,13 @@ impl CSRDualGraph {
                     // Directed connection from i (exiting at end_i) into j (entering at end_j)
                     let dir_i_exit = if end_i == 1 { fw_dirs[i] } else { bk_dirs[i] };
                     let conn_dir_j: i8 = if end_j == 0 { 1 } else { -1 };
-                    let dir_j_enter = if conn_dir_j == 1 { fw_dirs[j] } else { bk_dirs[j] };
-                    let dot_ij = (dir_i_exit.0 * dir_j_enter.0 + dir_i_exit.1 * dir_j_enter.1).clamp(-1.0, 1.0);
+                    let dir_j_enter = if conn_dir_j == 1 {
+                        fw_dirs[j]
+                    } else {
+                        bk_dirs[j]
+                    };
+                    let dot_ij = (dir_i_exit.0 * dir_j_enter.0 + dir_i_exit.1 * dir_j_enter.1)
+                        .clamp(-1.0, 1.0);
                     let w_ij_f32 = (dot_ij.acos() / (PI * 0.5)) as f32;
                     if end_i == 1 {
                         forward_segconns[i].push((conn_dir_j, j as u32, w_ij_f32));
@@ -183,8 +198,13 @@ impl CSRDualGraph {
                     // Directed connection from j (exiting at end_j) into i (entering at end_i)
                     let dir_j_exit = if end_j == 1 { fw_dirs[j] } else { bk_dirs[j] };
                     let conn_dir_i: i8 = if end_i == 0 { 1 } else { -1 };
-                    let dir_i_enter = if conn_dir_i == 1 { fw_dirs[i] } else { bk_dirs[i] };
-                    let dot_ji = (dir_j_exit.0 * dir_i_enter.0 + dir_j_exit.1 * dir_i_enter.1).clamp(-1.0, 1.0);
+                    let dir_i_enter = if conn_dir_i == 1 {
+                        fw_dirs[i]
+                    } else {
+                        bk_dirs[i]
+                    };
+                    let dot_ji = (dir_j_exit.0 * dir_i_enter.0 + dir_j_exit.1 * dir_i_enter.1)
+                        .clamp(-1.0, 1.0);
                     let w_ji_f32 = (dot_ji.acos() / (PI * 0.5)) as f32;
                     if end_j == 1 {
                         forward_segconns[j].push((conn_dir_i, i as u32, w_ji_f32));
