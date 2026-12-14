@@ -12,7 +12,7 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.24802062"
     description: "Zenodo Version DOI for v1.2.0"
-license: MIT
+license: GPL-3.0-or-later
 repository-code: "https://github.com/napattan/sse-space-syntax"
 url: "https://github.com/napattan/sse-space-syntax"
 abstract: "High-performance Compressed Sparse Row (CSR) computational graph and spatial visibility engine in Native Rust and Python/Numba for Angular Segment Analysis (Tulip-1024), Topological Axial Analysis, Natural Roads, Visibility Graph Analysis (VGA), 2D Isovists, and Gibson Visual Agents with exact UCL depthmapX v0.8.0 mathematical parity."

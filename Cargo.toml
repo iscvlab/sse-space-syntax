@@ -4,7 +4,7 @@ version = "1.2.1"
 edition = "2021"
 authors = ["Napat (Tan) Phasundhiae <tanfasantia@gmail.com>"]
 description = "SSE — Space Syntax Engine: High-Performance Native Rust Standalone Workstation (depthmapX replacement) & CLI"
-license = "MIT"
+license = "GPL-3.0-or-later"
 repository = "https://github.com/napattan/sse-space-syntax"
 default-run = "sse-desktop"
 

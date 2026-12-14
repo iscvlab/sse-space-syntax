@@ -7,7 +7,7 @@
 [![Standalone](https://img.shields.io/badge/Standalone-GitHub_Releases-0d9488?style=flat-square)](https://github.com/napattan/sse-space-syntax/releases/latest)
 [![QGIS 3.22-4.x Qt6 Ready](https://img.shields.io/badge/QGIS-3.22--4.x_Qt6_Ready-16a34a?style=flat-square)](https://plugins.qgis.org/plugins/sse/)
 [![Lab](https://img.shields.io/badge/Lab-ISCV_%7C_Isocurve_Research_Lab_%28%40iscvlab%29-121417?style=flat-square&logo=github&logoColor=white)](https://github.com/iscvlab)
-[![License: MIT](https://img.shields.io/badge/License-MIT-4f46e5?style=flat-square)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-4f46e5?style=flat-square)](LICENSE)
 
 **SSE — Space Syntax Engine** is an open-source computational graph and spatial visibility engine (**Vectorized Python / Numba JIT / Shapely 2.0 + Native Rust CSR Core**) for urban street network and architectural layout analysis. Engineered as a modern, scriptable replacement for legacy single-threaded C++ `UCL depthmapX v0.8.0`, SSE achieves **100% mathematical parity (`R² = 1.0000`)** at **35×–58× faster multi-core speed** across three modular layers:
 1. **Modern Computational Scripts & Core Library ([`sse/`](sse/) & [`src/`](src/))**: Composable Python modules (`sse.core.*`), auto-UTM CLI commands (`sse clean`, `sse solve`), and native Rust Compressed Sparse Row (`CSR`) solvers (`max_sources = 0` exact all-pairs default) for programmatic research pipelines.
@@ -247,7 +247,8 @@ sse-space-syntax/
 ├── CONTRIBUTING.md               # Contribution & invariant enforcement guide
 ├── Cargo.toml                    # Native Rust workspace manifest (v1.2.1)
 ├── pyproject.toml                # PEP 621 Python package specification (v1.2.1)
-└── LICENSE                       # MIT License
+├── NOTICE                        # Third-party attributions & upstream license notices
+└── LICENSE                       # GNU General Public License v3.0 or later (GPL-3.0-or-later)
 ```
 
 </details>
@@ -283,4 +284,4 @@ sse-space-syntax/
 - **Zenodo DOI**: Concept DOI (all versions) [`10.5281/zenodo.24802061`](https://doi.org/10.5281/zenodo.24802061) · `v1.2.0` Version DOI [`10.5281/zenodo.24802062`](https://doi.org/10.5281/zenodo.24802062) — machine-readable BibTeX/CFF in [`CITATION.cff`](CITATION.cff).
 - **Deep Technical Study**: See [`docs/RESEARCH_SPACE_SYNTAX_ENGINE.md`](docs/RESEARCH_SPACE_SYNTAX_ENGINE.md) for full derivations and the 4-Axis Forensic Audit Matrix.
 - **Author**: Napat Phasundhiae ([ORCID: `0009-0006-4143-3162`](https://orcid.org/0009-0006-4143-3162) · [`napattan/sse-space-syntax`](https://github.com/napattan/sse-space-syntax) · [`@iscvlab`](https://github.com/iscvlab))
-- **License**: Released under the [MIT License](LICENSE).
+- **License**: Released under the [GNU General Public License v3.0 or later (`GPL-3.0-or-later`)](LICENSE). See [`NOTICE`](NOTICE) for third-party attributions (UCL `depthmapX`, bundled `epaint_default_fonts`, and PyQGIS API).

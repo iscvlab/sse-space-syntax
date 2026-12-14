@@ -7,7 +7,7 @@ name = "sse-space-syntax"
 version = "1.2.1"
 description = "SSE — Space Syntax Engine: High-speed Rust/Python topological centrality, Brandes angular/metric segment analysis, and GIS CAD pipeline"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "GPL-3.0-or-later" }
 authors = [
     { name = "Napat (Tan) Phasundhiae", email = "tanfasantia@gmail.com" }
 ]
@@ -32,7 +32,7 @@ classifiers = [
     "Intended Audience :: Architecture",
     "Topic :: Scientific/Engineering :: GIS",
     "Topic :: Scientific/Engineering :: Mathematics",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",

@@ -39,4 +39,4 @@ Requires **QGIS 3.22+** or **QGIS 4.x** with standard scientific Python packages
 
 ## License
 
-Released under the **MIT License**. Copyright (c) 2026 Napat (Tan) Phasundhiae.
+Released under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see [`LICENSE`](LICENSE) and the repository [`NOTICE`](../../../NOTICE) for third-party attributions (UCL `depthmapX` and PyQGIS API). Copyright (c) 2026 Napat (Tan) Phasundhiae.
