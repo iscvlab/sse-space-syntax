@@ -7,7 +7,11 @@ Adds processing provider and interface menu hooks (Cleaner + Scatter Plot R² Ex
 import os
 from qgis.core import QgsApplication
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction
+try:
+    from qgis.PyQt.QtGui import QAction
+except ImportError:
+    from qgis.PyQt import QtWidgets
+    QAction = getattr(QtWidgets, "QAction")
 from .provider import SSEProvider
 from .dialog_cleaner import SSECleanerDialog
 from .dialog_scatter import SSEScatterDialog

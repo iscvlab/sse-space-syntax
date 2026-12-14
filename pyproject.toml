@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sse-space-syntax"
-version = "1.2.0"
+version = "1.2.1"
 description = "SSE — Space Syntax Engine: High-speed Rust/Python topological centrality, Brandes angular/metric segment analysis, and GIS CAD pipeline"
 readme = "README.md"
 license = { text = "MIT" }

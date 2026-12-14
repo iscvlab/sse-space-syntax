@@ -460,10 +460,21 @@ def test_qgis_portal_bandit_and_qt6_scoped_enums_guard():
         ("QgsProcessingParameterNumber", "Double"),
         ("QgsProcessingParameterField", "Numeric"),
         ("QgsFeatureSink", "FastInsert"),
+        ("QtWidgets", "QAction"),
+        ("QtWidgets", "QActionGroup"),
+        ("QtWidgets", "QShortcut"),
     }
+    moved_qt6_classes = {"QAction", "QActionGroup", "QShortcut"}
     for py_file in plugin_dir.rglob("*.py"):
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
         for parent in ast.walk(tree):
+            if isinstance(parent, ast.ImportFrom):
+                mod = parent.module or ""
+                if mod == "QtWidgets" or mod.endswith(".QtWidgets"):
+                    for alias in parent.names:
+                        assert alias.name not in moved_qt6_classes, (
+                            f"Qt6 moved class {alias.name} imported from {mod} in {py_file}:{parent.lineno}"
+                        )
             if isinstance(parent, ast.ExceptHandler):
                 is_broad = parent.type is None or (
                     isinstance(parent.type, ast.Name)
@@ -479,8 +490,75 @@ def test_qgis_portal_bandit_and_qt6_scoped_enums_guard():
                     and not isinstance(parent, ast.Attribute)
                 ):
                     assert (node.value.id, node.attr) not in forbidden_unscoped, (
-                        f"Unscoped Qt6 enum {node.value.id}.{node.attr} in {py_file}:{node.lineno}"
+                        f"Unscoped Qt6 enum/API {node.value.id}.{node.attr} in {py_file}:{node.lineno}"
                     )
+
+
+def test_qgis_plugin_qaction_qt6_and_qt5_compat(monkeypatch):
+    """Verify plugin.py resolves QAction from qgis.PyQt.QtGui on Qt6 and falls back to QtWidgets on Qt5."""
+    import importlib.util
+    import pathlib
+    import sys
+    import types
+
+    plugin_path = pathlib.Path(__file__).resolve().parent.parent / "sse" / "plugins" / "qgis_plugin" / "plugin.py"
+
+    def _load_plugin_with_qt(qt6_has_qaction: bool):
+        pkg_name = "_sse_test_qgis_pkg"
+        pkg = types.ModuleType(pkg_name)
+        pkg.__path__ = [str(plugin_path.parent)]
+
+        provider_mod = types.ModuleType(f"{pkg_name}.provider")
+        provider_mod.SSEProvider = type("SSEProvider", (), {})
+        cleaner_mod = types.ModuleType(f"{pkg_name}.dialog_cleaner")
+        cleaner_mod.SSECleanerDialog = type("SSECleanerDialog", (), {})
+        scatter_mod = types.ModuleType(f"{pkg_name}.dialog_scatter")
+        scatter_mod.SSEScatterDialog = type("SSEScatterDialog", (), {})
+
+        qgis_mod = types.ModuleType("qgis")
+        qgis_core = types.ModuleType("qgis.core")
+        qgis_core.QgsApplication = type("QgsApplication", (), {})
+        qgis_pyqt = types.ModuleType("qgis.PyQt")
+        qgis_qtgui = types.ModuleType("qgis.PyQt.QtGui")
+        qgis_qtgui.QIcon = type("QIcon", (), {})
+        qgis_qtwidgets = types.ModuleType("qgis.PyQt.QtWidgets")
+
+        sentinel_qt6 = type("Qt6QAction", (), {})
+        sentinel_qt5 = type("Qt5QAction", (), {})
+        if qt6_has_qaction:
+            qgis_qtgui.QAction = sentinel_qt6
+        else:
+            qgis_qtwidgets.QAction = sentinel_qt5
+
+        qgis_pyqt.QtGui = qgis_qtgui
+        qgis_pyqt.QtWidgets = qgis_qtwidgets
+        qgis_mod.core = qgis_core
+        qgis_mod.PyQt = qgis_pyqt
+
+        stubs = {
+            pkg_name: pkg,
+            f"{pkg_name}.provider": provider_mod,
+            f"{pkg_name}.dialog_cleaner": cleaner_mod,
+            f"{pkg_name}.dialog_scatter": scatter_mod,
+            "qgis": qgis_mod,
+            "qgis.core": qgis_core,
+            "qgis.PyQt": qgis_pyqt,
+            "qgis.PyQt.QtGui": qgis_qtgui,
+            "qgis.PyQt.QtWidgets": qgis_qtwidgets,
+        }
+        with monkeypatch.context() as mp:
+            for mod_name, mod_obj in stubs.items():
+                mp.setitem(sys.modules, mod_name, mod_obj)
+            spec = importlib.util.spec_from_file_location(f"{pkg_name}.plugin", plugin_path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod, sentinel_qt6, sentinel_qt5
+
+    mod_qt6, sentinel_qt6, _ = _load_plugin_with_qt(qt6_has_qaction=True)
+    assert mod_qt6.QAction is sentinel_qt6
+
+    mod_qt5, _, sentinel_qt5 = _load_plugin_with_qt(qt6_has_qaction=False)
+    assert mod_qt5.QAction is sentinel_qt5
 
 
 def test_exact_default_permutation_invariance_n3000():

@@ -1,6 +1,6 @@
 # SSE — Space Syntax Engine
 
-[![Release](https://img.shields.io/badge/Release-v1.2.0-121417?style=flat-square)](https://github.com/napattan/sse-space-syntax/releases/tag/v1.2.0)
+[![Release](https://img.shields.io/badge/Release-v1.2.1-121417?style=flat-square)](https://github.com/napattan/sse-space-syntax/releases/latest)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24802061.svg)](https://doi.org/10.5281/zenodo.24802061)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B_%E2%80%A2_Numba_JIT-2563eb?style=flat-square)](https://www.python.org/downloads/)
 [![Rust 1.75+](https://img.shields.io/badge/Rust-1.75%2B_%E2%80%A2_CSR_Core-ea580c?style=flat-square)](https://www.rust-lang.org/)
@@ -12,7 +12,7 @@
 **SSE — Space Syntax Engine** is an open-source computational graph and spatial visibility engine (**Vectorized Python / Numba JIT / Shapely 2.0 + Native Rust CSR Core**) for urban street network and architectural layout analysis. Engineered as a modern, scriptable replacement for legacy single-threaded C++ `UCL depthmapX v0.8.0`, SSE achieves **100% mathematical parity (`R² = 1.0000`)** at **35×–58× faster multi-core speed** across three modular layers:
 1. **Modern Computational Scripts & Core Library ([`sse/`](sse/) & [`src/`](src/))**: Composable Python modules (`sse.core.*`), auto-UTM CLI commands (`sse clean`, `sse solve`), and native Rust Compressed Sparse Row (`CSR`) solvers (`max_sources = 0` exact all-pairs default) for programmatic research pipelines.
 2. **Standalone Desktop Workstation & Batch CLI ([GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) · [`standalone/README.md`](standalone/README.md))**: Zero-dependency native Windows executables (`sse-desktop.exe`, `sse-cli.exe`, `sse-mcp.exe`) covering both citywide street networks and architectural visibility (`VGA`, `2D Isovists`, `60 FPS Visual Agents`).
-3. **QGIS 3.22–4.x (`Qt6 Ready`) Processing Plugin ([`sse/plugins/qgis_plugin/`](sse/plugins/qgis_plugin/))**: Integrated 5-algorithm street network toolbox (`sse_v1.2.0.zip` on [GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) & QGIS Plugin Repository) with automated symbology and interactive `Intelligibility / Synergy R²` scatter plots.
+3. **QGIS 3.22–4.x (`Qt6 Ready`) Processing Plugin ([`sse/plugins/qgis_plugin/`](sse/plugins/qgis_plugin/))**: Integrated 5-algorithm street network toolbox (`sse_v1.2.1.zip` on [GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) & QGIS Plugin Repository) with automated symbology and interactive `Intelligibility / Synergy R²` scatter plots.
 
 ---
 
@@ -79,7 +79,7 @@ SSE is organized into three progressive execution tiers—starting from **Modern
 2. **Standalone Native Rust Workstation & Batch CLI ([GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest))**:
    - Zero-dependency desktop workstation GUI (`sse-desktop.exe`), headless batch & benchmark runner (`sse-cli.exe`), and 9-tool JSON-RPC `2.0` MCP server (`sse-mcp.exe`) — see [`standalone/README.md`](standalone/README.md).
 3. **Host GIS & CAD Integrations ([`sse/plugins/`](sse/plugins/))**:
-   - **QGIS 3.22–4.x (`Qt5`/`Qt6 Ready`) Street Network Plugin** (`sse_v1.2.0.zip` via [GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) or QGIS Plugin Repository) focusing on the 5 street-network algorithms (`sse:*`), plus the **Grasshopper RhinoCommon C#** `Parallel.For` solver component.
+   - **QGIS 3.22–4.x (`Qt5`/`Qt6 Ready`) Street Network Plugin** (`sse_v1.2.1.zip` via [GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) or QGIS Plugin Repository) focusing on the 5 street-network algorithms (`sse:*`), plus the **Grasshopper RhinoCommon C#** `Parallel.For` solver component.
 
 | Computational Module | Core Script (`sse.core.*` / `src/lib.rs`) | Standalone & Host Availability | Primary Outputs |
 | :--- | :--- | :--- | :--- |
@@ -190,7 +190,7 @@ asa_results = solve_angular_segment_analysis(cleaned_lines, radii=[400, 800, 120
 ```
 
 ### B. Standalone Rust Workstation & Batch CLI ([GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest))
-Pre-compiled Windows executables (`sse-desktop.exe`, `sse-cli.exe`, `sse-mcp.exe`) are distributed via **[GitHub Releases (`v1.2.0`)](https://github.com/napattan/sse-space-syntax/releases/latest)** (see [`standalone/README.md`](standalone/README.md)), or compile the native Rust workspace from source with Cargo:
+Pre-compiled Windows executables (`sse-desktop.exe`, `sse-cli.exe`, `sse-mcp.exe`) are distributed via **[GitHub Releases (`v1.2.1`)](https://github.com/napattan/sse-space-syntax/releases/latest)** (see [`standalone/README.md`](standalone/README.md)), or compile the native Rust workspace from source with Cargo:
 
 ```bash
 cargo build --release --workspace
@@ -199,8 +199,8 @@ cargo run --release --bin sse-cli -- benchmark
 ```
 
 ### C. QGIS 3.22–4.x (`Qt6 Ready`) Street Network Plugin
-1. Download **`sse_v1.2.0.zip`** from **[GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest)** (or install directly from the [QGIS Plugin Repository](https://plugins.qgis.org/plugins/sse/)).
-2. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, select `sse_v1.2.0.zip`, and click **Install Plugin**.
+1. Download **`sse_v1.2.1.zip`** from **[GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest)** (or install directly from the [QGIS Plugin Repository](https://plugins.qgis.org/plugins/sse/)).
+2. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, select `sse_v1.2.1.zip`, and click **Install Plugin**.
 3. Access the toolbar buttons (**5-Step Network Cleaner**, **Intelligibility/Synergy Scatter Plot**) and all 5 street network algorithms under **Processing Toolbox → SSE — Space Syntax Engine**.
 
 ---
@@ -237,7 +237,7 @@ sse-space-syntax/
 │   └── README.md                 # Standalone binaries & build-from-source reference
 ├── scripts/                      # Benchmark & figure generation scripts
 ├── examples/                     # UCL Barnsbury, Gallery & Multi-Room reference datasets
-├── tests/                        # Pytest verification, auto-UTM & parity suite (26 Python + 16 Rust)
+├── tests/                        # Pytest verification, auto-UTM & parity suite (27 Python + 16 Rust)
 ├── docs/
 │   ├── benchmarks/               # 5 Academic 3-Panel Comparison Plates (depthmapX vs. SSE)
 │   ├── RESEARCH_SPACE_SYNTAX_ENGINE.md # Deep mathematical study & forensic parity matrix
@@ -245,8 +245,8 @@ sse-space-syntax/
 ├── .github/workflows/ci.yml      # Automated Rust + Python CI (tests, lint, mirror & version parity)
 ├── CITATION.cff                  # Machine-readable CFF 1.2.0 citation metadata
 ├── CONTRIBUTING.md               # Contribution & invariant enforcement guide
-├── Cargo.toml                    # Native Rust workspace manifest (v1.2.0)
-├── pyproject.toml                # PEP 621 Python package specification (v1.2.0)
+├── Cargo.toml                    # Native Rust workspace manifest (v1.2.1)
+├── pyproject.toml                # PEP 621 Python package specification (v1.2.1)
 └── LICENSE                       # MIT License
 ```
 
