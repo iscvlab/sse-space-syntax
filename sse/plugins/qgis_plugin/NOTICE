@@ -1,0 +1,36 @@
+SSE — Space Syntax Engine (`sse`) for QGIS
+Copyright (C) 2026 Napat (Tan) Phasundhiae <tanfasantia@gmail.com>
+ORCID: 0009-0006-4143-3162 (@napattan · @iscvlab)
+
+This QGIS plugin is licensed under the GNU General Public License v3.0 or later
+(SPDX-License-Identifier: GPL-3.0-or-later). See `LICENSE` for the full text.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+================================================================================
+THIRD-PARTY SOFTWARE, ALGORITHM, AND RUNTIME DEPENDENCY NOTICES
+================================================================================
+
+1. UCL depthmapX (`salalib`) — GNU General Public License v3.0 (GPL-3.0)
+   Upstream: https://github.com/SpaceGroupUCL/depthmapX
+   Copyright (C) Space Group UCL (University College London)
+   License: GNU General Public License v3.0 (GPL-3.0)
+
+   Core space syntax algorithms and directed-segment / axial formulations are
+   derived from `SpaceGroupUCL/depthmapX` (`salalib`):
+   - Angular Segment Analysis (`segmtulip.cpp` / `Tulip-1024`):
+     `core/solvers_segment.py`, `core/graph.py`
+   - Topological Axial Integration & Diamond D_n RRA (`axialintegration.cpp`):
+     `core/solvers_axial.py`
+
+2. QGIS PyQGIS API (`qgis.core`, `qgis.PyQt`) — GPL-2.0-or-later
+   Upstream: https://github.com/qgis/QGIS
+   License: GNU General Public License v2.0 or later (`GPL-2.0-or-later`)
+   Used at runtime by the QGIS Processing algorithms and interactive dialogs.
+
+3. Python Runtime Scientific Dependencies (Provided by QGIS Python Environment)
+   - NumPy (`numpy`): BSD-3-Clause — https://numpy.org/
+   - SciPy (`scipy`): BSD-3-Clause — https://scipy.org/
+   - Shapely (`shapely`) / GEOS (`libgeos`): BSD-3-Clause (Shapely) / LGPL-2.1-or-later (GEOS) — https://shapely.readthedocs.io/

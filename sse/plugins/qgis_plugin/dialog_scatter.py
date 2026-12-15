@@ -328,6 +328,18 @@ class SSEScatterDialog(QDialog):
         self.canvas.on_selection_changed = self._select_on_map
         layout.addWidget(self.canvas, 1)
 
+        # Interactive Legal & No-Warranty Notice (GPL-3.0 §5(d))
+        self.lbl_legal_notice = QLabel(
+            "SSE — Space Syntax Engine v1.2.2 | "
+            "Copyright (C) 2026 Napat (Tan) Phasundhiae | "
+            "License: GNU General Public License v3.0 or later (GPL-3.0-or-later) | "
+            "NO WARRANTY — see LICENSE. "
+            "See LICENSE & NOTICE for source & third-party attributions."
+        )
+        self.lbl_legal_notice.setWordWrap(True)
+        self.lbl_legal_notice.setStyleSheet("color: #64748b; font-size: 10px;")
+        layout.addWidget(self.lbl_legal_notice)
+
     def populate_layers(
         self,
         preferred_layer: Optional[QgsVectorLayer] = None,

@@ -4,21 +4,25 @@ Demonstrates end-to-end workflow:
 1. Creating or importing network lines
 2. Snapping endpoints and healing micro-gaps
 3. Planarizing and noding segment intersections
-4. Constructing the Angular Dual Graph
-5. Solving metric Choice (NACH) and Integration (NAIN) across multiple radii (R400m, R800m, Rn)
+4. Constructing the CSR Angular Dual Graph (Tulip-1024)
+5. Solving Hillier Choice (NACH) and Integration (NAIN) across multiple radii (R400m, R800m, Rn)
 6. Exporting to GeoJSON with standardized Space Syntax properties
 """
 
 import os
 import sys
+import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import connected_components
 from shapely.geometry import LineString
 
 # Ensure sse package is importable when executed directly
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sse.core.snapping import snap_endpoints_rtree  # noqa: E402
-from sse.core.topology import planarize_and_node, build_angular_dual_graph  # noqa: E402
-from sse.core.solver import solve_space_syntax_metrics  # noqa: E402
+from sse.core.topology import planarize_and_node, explode_to_2point_segments  # noqa: E402
+from sse.core.graph import CSRDualGraph  # noqa: E402
+from sse.core.solvers_segment import solve_angular_segment_analysis  # noqa: E402
 from sse.io_handlers.geojson_io import write_geojson  # noqa: E402
 
 
@@ -57,28 +61,43 @@ def main():
     healed_streets = snap_endpoints_rtree(streets, tolerance_m=2.0)
     print(f"  Snapped {len(healed_streets)} lines.")
 
-    # 3. Planarize and node intersections
-    print("\n[Step 3] Planarizing and noding intersections...")
-    noded_segments = planarize_and_node(healed_streets)
-    print(f"  Generated {len(noded_segments)} noded road segments.")
+    # 3. Planarize, node intersections, and explode to 2-point segments
+    print("\n[Step 3] Planarizing and exploding intersections...")
+    noded_segments = explode_to_2point_segments(planarize_and_node(healed_streets))
+    print(f"  Generated {len(noded_segments)} 2-point road segments.")
 
-    # 4. Construct Angular Dual Graph
-    print("\n[Step 4] Constructing Angular Dual Graph...")
-    G, seg_records, stats = build_angular_dual_graph(noded_segments)
-    print(f"  Nodes (Segments): {stats['num_segments']}")
-    print(f"  Edges (Angular Transitions): {stats['num_graph_edges']}")
-    print(f"  Connected Component: {stats['main_component_pct']}% ({stats['main_component_size']} segments)")
+    # 4. Construct CSR Angular Dual Graph (Tulip-1024)
+    print("\n[Step 4] Constructing CSR Angular Dual Graph (Tulip-1024)...")
+    graph, seg_records = CSRDualGraph.from_segments(noded_segments, tulip_bins=1024)
+    num_edges = len(graph.target_nodes) // 2
+    adj = csr_matrix(
+        (np.ones(len(graph.target_nodes), dtype=np.int8), graph.target_nodes, graph.row_offsets),
+        shape=(graph.num_nodes, graph.num_nodes),
+    )
+    n_components, labels = connected_components(adj, directed=False)
+    main_comp_size = int(np.bincount(labels).max()) if graph.num_nodes > 0 else 0
+    main_comp_pct = round(100.0 * main_comp_size / max(graph.num_nodes, 1), 1)
+    print(f"  Nodes (Segments): {graph.num_nodes}")
+    print(f"  Edges (Angular Transitions): {num_edges}")
+    print(
+        f"  Connected Component: {main_comp_pct}% ({main_comp_size} segments, {n_components} component(s))"
+    )
 
-    # 5. Solve Space Syntax Metrics
-    radii = [400.0, 800.0]
-    print(f"\n[Step 5] Solving Space Syntax metrics (Radii = {radii}, Global Rn = True)...")
-    results = solve_space_syntax_metrics(G, metric_radii=radii, include_global=True)
+    # 5. Solve Space Syntax Metrics (Exact Hillier Tulip-1024 ASA)
+    radii = [400.0, 800.0, float("inf")]
+    print(f"\n[Step 5] Solving Tulip-1024 ASA metrics (Radii = {radii})...")
+    results = solve_angular_segment_analysis(
+        graph, metric_radii=radii, include_normalized=True
+    )
 
     print("\n  Summary of Solved Metrics:")
-    for metric_name in results:
-        vals = list(results[metric_name].values())
-        min_v, max_v, avg_v = min(vals), max(vals), sum(vals) / len(vals)
-        print(f"    - {metric_name:20s}: min={min_v:7.2f}, max={max_v:7.2f}, avg={avg_v:7.2f}")
+    for metric_name, vals in results.items():
+        arr = np.asarray(vals, dtype=np.float64)
+        finite = arr[np.isfinite(arr)]
+        if finite.size == 0:
+            continue
+        min_v, max_v, avg_v = float(finite.min()), float(finite.max()), float(finite.mean())
+        print(f"    - {metric_name:22s}: min={min_v:8.4f}, max={max_v:8.4f}, avg={avg_v:8.4f}")
 
     # 6. Export to GeoJSON
     out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
@@ -90,12 +109,12 @@ def main():
         props = {
             "segment_id": i,
             "length_m": round(rec["length_m"], 2),
-            "nach_r400": results["nach_r400"].get(i, 0.55),
-            "nach_r800": results["nach_r800"].get(i, 0.55),
-            "nach_rn": results["nach_rn"].get(i, 0.55),
-            "nain_r400": results["nain_r400"].get(i, 0.60),
-            "nain_r800": results["nain_r800"].get(i, 0.60),
-            "nain_rn": results["nain_rn"].get(i, 0.60),
+            "nach_r400": float(results["nach_r400"][i]),
+            "nach_r800": float(results["nach_r800"][i]),
+            "nach_rn": float(results["nach_rn"][i]),
+            "nain_r400": float(results["nain_r400"][i]),
+            "nain_r800": float(results["nain_r800"][i]),
+            "nain_rn": float(results["nain_rn"][i]),
         }
         features.append({"geometry": rec["geom"], "properties": props})
 

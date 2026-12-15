@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Academic 3-Panel Minimalist Collage Generator for SSE v1.1.0.
+Academic 3-Panel Minimalist Collage Generator for SSE v1.2.2.
 Produces 5 clean, white-background journal-style comparison figures (1860x620 px)
-matching the 5 rows of the SSE v1.1.0 Benchmark & Mathematical Parity Summary Table 1-to-1:
+matching the 5 rows of the SSE v1.2.2 Benchmark & Mathematical Parity Summary Table 1-to-1:
   1. UCL Barnsbury Segment ASA (Tulip-1024, N = 178)
   2. Bangkok On Nut Multi-Radius Segment ASA (Tulip-1024, N = 30,493)
   3. Bangkok On Nut Topological Axial Analysis (Hillier D_n, N = 30,493)
@@ -17,11 +17,6 @@ from PIL import Image, ImageDraw, ImageFont
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
-WORKSPACE_ROOT = os.path.abspath(os.path.join(REPO, "..", ".."))
-QGIS_LAYERS = os.environ.get(
-    "SSE_QGIS_LAYERS_DIR",
-    os.path.join(WORKSPACE_ROOT, "QGIS-workspace", "layers"),
-)
 THESIS_READY = os.environ.get(
     "SSE_BENCH_DATA_DIR",
     os.environ.get(
@@ -29,7 +24,21 @@ THESIS_READY = os.environ.get(
         os.path.join(REPO, "data", "benchmarks"),
     ),
 )
+QGIS_LAYERS = os.environ.get("SSE_QGIS_LAYERS_DIR", THESIS_READY)
 SCRATCH = os.environ.get("SSE_BENCH_CSV_DIR", SCRIPT_DIR)
+
+
+def _require_input_files(paths):
+    missing = [p for p in paths if not os.path.isfile(p)]
+    if missing:
+        missing_str = "\n  - ".join(missing)
+        raise FileNotFoundError(
+            "Benchmark source files not found. Supply external datasets via environment variables "
+            "SSE_BENCH_DATA_DIR, SSE_QGIS_LAYERS_DIR, and SSE_BENCH_CSV_DIR (or --mif/--py-csv/--rust-csv):\n"
+            f"  - {missing_str}"
+        )
+
+
 ARTIFACT_DIR = os.environ.get("SSE_ARTIFACT_DIR", "")
 BENCH_DOCS = os.path.join(REPO, "docs", "benchmarks")
 os.makedirs(BENCH_DOCS, exist_ok=True)
@@ -504,6 +513,7 @@ def generate_figure_4_bangkok_citywide(
             "Self-comparison prohibited: Python and Rust CSV paths must be distinct files."
         )
 
+    _require_input_files([bkk_mif, py_csv, rust_csv])
     bkk_segs, _, _ = read_mif_mid_geom_and_df(bkk_mif)
     sse_bkk_py = read_csv_df(py_csv)
     sse_bkk_rust = read_csv_df(rust_csv)
@@ -557,7 +567,7 @@ def generate_figure_4_bangkok_citywide(
         "SSE Python/QGIS v1.2.0 (Exact)",
         "Rust",
     )
-    save_both(img4, "comparison_04_benchmark_summary_and_agents.png")
+    save_both(img4, "comparison_04_bangkok_citywide_166514.png")
 
 
 def main():
@@ -572,10 +582,35 @@ def main():
     barns_mif = os.path.join(
         REPO, "examples", "ucl_depthmapx", "barnsbury_segment_lines.mif"
     )
-    barns_segs, _, ref_barns = read_mif_mid_geom_and_df(barns_mif)
     barns_csv = os.path.join(SCRATCH, "sse_barnsbury_asa.csv")
     if not os.path.exists(barns_csv):
         barns_csv = os.path.join(SCRATCH, "sse_barnsbury.csv")
+
+    onnut_asa_mif = os.path.join(
+        THESIS_READY, "03_onnut_walkable_meso", "onnut_walkable_meso_analyzed.mif"
+    )
+    onnut_asa_csv = os.path.join(SCRATCH, "sse_onnut_asa.csv")
+    ax_mif = os.path.join(QGIS_LAYERS, "depthmapx_onnut_meso_axial_baseline.mif")
+    ax_csv = os.path.join(SCRATCH, "sse_onnut_axial.csv")
+    vga_in_mif = os.path.join(QGIS_LAYERS, "onnut_vga_layout_input.mif")
+    vga_ref_mif = os.path.join(QGIS_LAYERS, "depthmapx_onnut_vga_baseline.mif")
+    vga_csv = os.path.join(SCRATCH, "sse_onnut_vga.csv")
+
+    _require_input_files(
+        [
+            barns_mif,
+            barns_csv,
+            onnut_asa_mif,
+            onnut_asa_csv,
+            ax_mif,
+            ax_csv,
+            vga_in_mif,
+            vga_ref_mif,
+            vga_csv,
+        ]
+    )
+
+    barns_segs, _, ref_barns = read_mif_mid_geom_and_df(barns_mif)
     sse_barns = read_csv_df(barns_csv)
 
     img1 = Image.new("RGB", (W, H), (255, 255, 255))
@@ -615,11 +650,8 @@ def main():
     # ==============================================================================
     # FIGURE 2: BANGKOK ON NUT MULTI-RADIUS SEGMENT ASA (Tulip-1024, N = 30,493)
     # ==============================================================================
-    onnut_asa_mif = os.path.join(
-        THESIS_READY, "03_onnut_walkable_meso", "onnut_walkable_meso_analyzed.mif"
-    )
     onnut_segs, _, ref_onnut_asa = read_mif_mid_geom_and_df(onnut_asa_mif)
-    sse_onnut_asa = read_csv_df(os.path.join(SCRATCH, "sse_onnut_asa.csv"))
+    sse_onnut_asa = read_csv_df(onnut_asa_csv)
 
     img2 = Image.new("RGB", (W, H), (255, 255, 255))
     d2 = ImageDraw.Draw(img2)
@@ -653,14 +685,13 @@ def main():
         "UCL depthmapX v0.8.0",
         "SSE",
     )
-    save_both(img2, "comparison_02_axial_onnut_30493.png")
+    save_both(img2, "comparison_02_asa_onnut_30493.png")
 
     # ==============================================================================
     # FIGURE 3: BANGKOK ON NUT TOPOLOGICAL AXIAL ANALYSIS (Hillier D_k, N = 30,493)
     # ==============================================================================
-    ax_mif = os.path.join(QGIS_LAYERS, "depthmapx_onnut_meso_axial_baseline.mif")
     ax_segs, _, ref_ax = read_mif_mid_geom_and_df(ax_mif)
-    sse_ax = read_csv_df(os.path.join(SCRATCH, "sse_onnut_axial.csv"))
+    sse_ax = read_csv_df(ax_csv)
 
     img3 = Image.new("RGB", (W, H), (255, 255, 255))
     d3 = ImageDraw.Draw(img3)
@@ -694,7 +725,7 @@ def main():
         "UCL depthmapX v0.8.0",
         "SSE",
     )
-    save_both(img3, "comparison_03_vga_isovists_onnut_gallery.png")
+    save_both(img3, "comparison_03_axial_onnut_30493.png")
 
     # ==============================================================================
     # FIGURE 4: BANGKOK METROPOLIS CITYWIDE ARTERIALS (CSR, N = 166,514)
@@ -704,11 +735,9 @@ def main():
     # ==============================================================================
     # FIGURE 5: ARCHITECTURAL SPATIAL VISIBILITY (VGA, 2D ISOVISTS & VISUAL AGENTS)
     # ==============================================================================
-    vga_in_mif = os.path.join(QGIS_LAYERS, "onnut_vga_layout_input.mif")
     vga_walls, _, _ = read_mif_mid_geom_and_df(vga_in_mif)
-    vga_ref_mif = os.path.join(QGIS_LAYERS, "depthmapx_onnut_vga_baseline.mif")
     _, ref_vga_pts, ref_vga = read_mif_mid_geom_and_df(vga_ref_mif)
-    sse_vga = read_csv_df(os.path.join(SCRATCH, "sse_onnut_vga.csv"))
+    sse_vga = read_csv_df(vga_csv)
 
     ref_pt_map = {
         (round(pt[0], 2), round(pt[1], 2)): i for i, pt in enumerate(ref_vga_pts)

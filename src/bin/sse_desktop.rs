@@ -4788,6 +4788,15 @@ impl SseWorkstationApp {
                     .size(11.5)
                     .color(status_col),
             );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(
+                    RichText::new(format!(
+                        "SSE v{} | (C) 2026 Napat (Tan) Phasundhiae | GPL-3.0-or-later | NO WARRANTY — see LICENSE & NOTICE",
+                        env!("CARGO_PKG_VERSION")
+                    ))
+                    .size(10.5),
+                );
+            });
         });
     }
 }
@@ -7625,6 +7634,25 @@ impl SseWorkstationApp {
                     .show(ui, |ui| {
                         ui.label(
                             RichText::new(format!(
+                                "SSE — Space Syntax Engine v{} | Legal, License & No-Warranty Notice (GPL-3.0 §5(d)):",
+                                env!("CARGO_PKG_VERSION")
+                            ))
+                            .strong()
+                            .color(heading),
+                        );
+                        ui.label(
+                            RichText::new(concat!(
+                                "Copyright (C) 2026 Napat (Tan) Phasundhiae\n",
+                                "License: GNU General Public License v3.0 or later (GPL-3.0-or-later)\n",
+                                "NO WARRANTY — see LICENSE. This program is distributed in the hope that it will be useful, ",
+                                "but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n",
+                                "See LICENSE & NOTICE for source & third-party attributions (UCL depthmapX, epaint_default_fonts, and Cargo crates)."
+                            ))
+                            .size(11.5),
+                        );
+                        ui.separator();
+                        ui.label(
+                            RichText::new(format!(
                                 "Canonical Formulations Implemented in SSE Native Rust Engine (sse_core v{}):",
                                 env!("CARGO_PKG_VERSION")
                             ))
@@ -8235,11 +8263,26 @@ impl eframe::App for SseWorkstationApp {
 
         self.render_modals(ctx);
 
-        // Open clicked hyperlinks in Windows default browser without console popup
+        // Open clicked hyperlinks in the system default browser
         if let Some(open_url) = ctx.output_mut(|o| o.open_url.take()) {
-            let _ = std::process::Command::new("rundll32")
-                .args(["url.dll,FileProtocolHandler", &open_url.url])
-                .spawn();
+            #[cfg(target_os = "windows")]
+            {
+                let _ = std::process::Command::new("rundll32")
+                    .args(["url.dll,FileProtocolHandler", &open_url.url])
+                    .spawn();
+            }
+            #[cfg(target_os = "macos")]
+            {
+                let _ = std::process::Command::new("open")
+                    .arg(&open_url.url)
+                    .spawn();
+            }
+            #[cfg(all(unix, not(target_os = "macos")))]
+            {
+                let _ = std::process::Command::new("xdg-open")
+                    .arg(&open_url.url)
+                    .spawn();
+            }
         }
     }
 }

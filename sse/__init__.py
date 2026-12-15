@@ -4,5 +4,5 @@ High-Performance Multi-Scale Spatial Analytics & Morphology Pipeline
 Author: Napat (Tan) Phasundhiae
 """
 
-__version__ = "1.2.1"
+__version__ = "1.2.2"
 __author__ = "Napat (Tan) Phasundhiae"

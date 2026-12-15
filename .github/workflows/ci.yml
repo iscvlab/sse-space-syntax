@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,15 +42,22 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install package and dev dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]" pillow
+          python -m pip install --upgrade pip build
+          pip install -e ".[dev]"
       - name: Run Flake8 lint
         run: flake8 sse tests scripts
       - name: Run pytest suite (includes core/QGIS mirror & version parity)
         run: pytest -v tests/
+      - name: Verify PEP 639 strict wheel build and clean install smoke test
+        run: |
+          PYTHONWARNINGS=error python -m build --wheel --outdir /tmp/sse-dist
+          python -m venv /tmp/sse-smoke-venv
+          /tmp/sse-smoke-venv/bin/pip install --no-cache-dir /tmp/sse-dist/*.whl
+          /tmp/sse-smoke-venv/bin/python -c "import sse; assert sse.__version__ == '1.2.2', sse.__version__"
+          /tmp/sse-smoke-venv/bin/python examples/run_mini_network.py
       - name: Verify no tracked binary or release archive debris
         run: |
-          TRACKED=$(git ls-files "*.exe" "*.dll" "*.so" "*.dylib" "standalone/*.zip")
+          TRACKED=$(git ls-files "*.exe" "*.dll" "*.so" "*.dylib" "dist/*.zip" "standalone/*.zip")
           if [ -n "$TRACKED" ]; then
             echo "Unexpected tracked binaries/archives: $TRACKED"
             exit 1

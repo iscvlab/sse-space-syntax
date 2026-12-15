@@ -1,227 +1,240 @@
-// Open Space Syntax Engine (SSE) - Grasshopper C# Component
-// Enforces primitive array structures (Point3d[], double[]) and Parallel.For multi-threading
+// SSE — Space Syntax Engine | Grasshopper C# Out-of-Process CLI IPC Sample
+// Standalone C# IPC bridge (no external CAD/Geometry SDK references): communicates exclusively via external `sse-cli.exe asa`
+// subprocess over temporary GeoJSON FeatureCollection files.
 // Author: Napat (Tan) Phasundhiae
 
 using System;
 using System.Collections.Generic;
-using System.Collections.Concurrent;
-using System.Threading.Tasks;
-using Rhino.Geometry;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.Json;
 
-public class OSSE_SpaceSyntaxSolver
+namespace Sse.GrasshopperIpc
 {
-    public struct Segment
+    public static class SpaceSyntaxCliBridge
     {
-        public int Id;
-        public Point3d P0;
-        public Point3d P1;
-        public double Length;
-        public double Bearing;
-    }
-
-    public static void SolveSegmentSyntax(
-        List<Curve> inputCurves,
-        double metricRadius,
-        out List<double> outChoice,
-        out List<double> outIntegration,
-        out List<double> outNACH,
-        out List<double> outNAIN)
-    {
-        int n = inputCurves.Count;
-        Segment[] segments = new Segment[n];
-
-        // 1. Primitive Array Extraction
-        for (int i = 0; i < n; i++)
+        /// <summary>
+        /// Invokes external `sse-cli.exe asa` out-of-process on raw 2D line segments
+        /// and parses Choice, Integration, NACH, and NAIN results for the target metric radius.
+        /// Inside a Grasshopper C# Script component, extract (x0, y0, x1, y1) tuples from
+        /// Rhino Line/Curve endpoints before calling this helper.
+        /// </summary>
+        public static void SolveSegmentSyntax(
+            (double x0, double y0, double x1, double y1)[] segments,
+            double metricRadius,
+            out List<double> outChoice,
+            out List<double> outIntegration,
+            out List<double> outNACH,
+            out List<double> outNAIN,
+            string sseCliPath = "sse-cli.exe",
+            bool cleanNetwork = false)
         {
-            Curve crv = inputCurves[i];
-            Point3d p0 = crv.PointAtStart;
-            Point3d p1 = crv.PointAtEnd;
-            double dx = p1.X - p0.X;
-            double dy = p1.Y - p0.Y;
-            double len = Math.Sqrt(dx * dx + dy * dy);
-            double bearing = Math.Atan2(dx, dy);
+            if (segments == null)
+                throw new ArgumentNullException(nameof(segments));
 
-            segments[i] = new Segment
+            outChoice = new List<double>(segments.Length);
+            outIntegration = new List<double>(segments.Length);
+            outNACH = new List<double>(segments.Length);
+            outNAIN = new List<double>(segments.Length);
+
+            if (segments.Length == 0)
+                return;
+
+            string token = Guid.NewGuid().ToString("N");
+            string tmpDir = Path.GetTempPath();
+            string inGeoJson = Path.Combine(tmpDir, $"sse_gh_in_{token}.geojson");
+            string outGeoJson = Path.Combine(tmpDir, $"sse_gh_out_{token}.geojson");
+
+            bool isGlobal = metricRadius <= 0.0 || double.IsInfinity(metricRadius) || double.IsNaN(metricRadius);
+            string radiusArg = isGlobal
+                ? "n"
+                : Math.Round(metricRadius).ToString(CultureInfo.InvariantCulture);
+            string radiusLabel = isGlobal
+                ? "Rn"
+                : $"R{Math.Round(metricRadius).ToString(CultureInfo.InvariantCulture)}m";
+
+            try
             {
-                Id = i,
-                P0 = p0,
-                P1 = p1,
-                Length = len,
-                Bearing = bearing
-            };
-        }
+                WriteInputGeoJson(inGeoJson, segments);
 
-        // 2. Build Angular Dual Adjacency Lists & Fast Metric Brandes Dijkstra
-        List<int>[] adjNodes = new List<int>[n];
-        List<double>[] adjTurnCost = new List<double>[n];
-        List<double>[] adjMetricCost = new List<double>[n];
-        for (int i = 0; i < n; i++)
-        {
-            adjNodes[i] = new List<int>();
-            adjTurnCost[i] = new List<double>();
-            adjMetricCost[i] = new List<double>();
-        }
-
-        const double tol = 0.05;
-        for (int i = 0; i < n; i++)
-        {
-            for (int j = i + 1; j < n; j++)
-            {
-                bool connected =
-                    segments[i].P0.DistanceTo(segments[j].P0) <= tol ||
-                    segments[i].P0.DistanceTo(segments[j].P1) <= tol ||
-                    segments[i].P1.DistanceTo(segments[j].P0) <= tol ||
-                    segments[i].P1.DistanceTo(segments[j].P1) <= tol;
-                if (!connected) continue;
-
-                double diff = Math.Abs(segments[i].Bearing - segments[j].Bearing) % (2.0 * Math.PI);
-                if (diff > Math.PI) diff = 2.0 * Math.PI - diff;
-                double turnWeight = Math.Max(Math.Abs(diff - Math.PI) / (Math.PI * 0.5), 1e-5);
-                double metricStep = 0.5 * (segments[i].Length + segments[j].Length);
-
-                adjNodes[i].Add(j);
-                adjTurnCost[i].Add(turnWeight);
-                adjMetricCost[i].Add(metricStep);
-
-                adjNodes[j].Add(i);
-                adjTurnCost[j].Add(turnWeight);
-                adjMetricCost[j].Add(metricStep);
-            }
-        }
-
-        double[][] threadChoice = new double[n][];
-        double[] rawChoice = new double[n];
-        double[] rawIntegration = new double[n];
-
-        // Multi-threaded parallel Brandes traversal across segments
-        Parallel.For(0, n, (int s) =>
-        {
-            double[] dAng = new double[n];
-            double[] dMet = new double[n];
-            double[] sigma = new double[n];
-            bool[] visited = new bool[n];
-            List<int>[] preds = new List<int>[n];
-            int[] stack = new int[n];
-            int stackTop = 0;
-
-            for (int i = 0; i < n; i++)
-            {
-                dAng[i] = double.MaxValue;
-                dMet[i] = double.MaxValue;
-                preds[i] = new List<int>();
-            }
-            dAng[s] = 0.0;
-            dMet[s] = 0.0;
-            sigma[s] = 1.0;
-
-            for (int step = 0; step < n; step++)
-            {
-                int u = -1;
-                double bestAng = double.MaxValue;
-                for (int i = 0; i < n; i++)
+                var psi = new ProcessStartInfo
                 {
-                    if (!visited[i] && dAng[i] < bestAng)
+                    FileName = sseCliPath,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true,
+                };
+                psi.ArgumentList.Add("asa");
+                psi.ArgumentList.Add(inGeoJson);
+                psi.ArgumentList.Add("--output");
+                psi.ArgumentList.Add(outGeoJson);
+                psi.ArgumentList.Add("--radii");
+                psi.ArgumentList.Add(radiusArg);
+                if (cleanNetwork)
+                {
+                    psi.ArgumentList.Add("--clean");
+                }
+
+                using (Process proc = Process.Start(psi)
+                    ?? throw new InvalidOperationException($"Failed to launch '{sseCliPath}'."))
+                {
+                    string stdout = proc.StandardOutput.ReadToEnd();
+                    string stderr = proc.StandardError.ReadToEnd();
+                    proc.WaitForExit();
+
+                    if (proc.ExitCode != 0)
                     {
-                        bestAng = dAng[i];
-                        u = i;
+                        throw new InvalidOperationException(
+                            $"sse-cli exited with code {proc.ExitCode}: {stderr} {stdout}".Trim());
                     }
                 }
-                if (u == -1) break;
-                visited[u] = true;
-                stack[stackTop++] = u;
 
-                List<int> neighbors = adjNodes[u];
-                List<double> turns = adjTurnCost[u];
-                List<double> metrics = adjMetricCost[u];
-                for (int k = 0; k < neighbors.Count; k++)
+                if (!File.Exists(outGeoJson))
                 {
-                    int v = neighbors[k];
-                    double newMet = dMet[u] + metrics[k];
-                    if (metricRadius > 0.0 && newMet > metricRadius) continue;
-
-                    double newAng = dAng[u] + turns[k];
-                    if (newAng < dAng[v] - 1e-7)
-                    {
-                        dAng[v] = newAng;
-                        dMet[v] = newMet;
-                        sigma[v] = sigma[u];
-                        preds[v].Clear();
-                        preds[v].Add(u);
-                    }
-                    else if (Math.Abs(newAng - dAng[v]) <= 1e-7)
-                    {
-                        sigma[v] += sigma[u];
-                        preds[v].Add(u);
-                    }
+                    throw new FileNotFoundException(
+                        "sse-cli completed without writing expected GeoJSON output.", outGeoJson);
                 }
+
+                ParseOutputGeoJson(
+                    outGeoJson,
+                    radiusLabel,
+                    outChoice,
+                    outIntegration,
+                    outNACH,
+                    outNAIN);
             }
-
-            double[] delta = new double[n];
-            double[] localChoice = new double[n];
-            double sumAng = 0.0;
-            int reachable = 0;
-
-            while (stackTop > 0)
+            finally
             {
-                int w = stack[--stackTop];
-                if (w != s && dAng[w] < double.MaxValue)
-                {
-                    sumAng += dAng[w];
-                    reachable++;
-                }
-                foreach (int v in preds[w])
-                {
-                    if (sigma[w] > 0.0)
-                    {
-                        delta[v] += (sigma[v] / sigma[w]) * (1.0 + delta[w]);
-                    }
-                }
-                if (w != s)
-                {
-                    localChoice[w] = delta[w];
-                }
-            }
-
-            threadChoice[s] = localChoice;
-            rawIntegration[s] = reachable > 0 ? (double)reachable / Math.Max(sumAng, 1e-4) : 0.0;
-        });
-
-        for (int s = 0; s < n; s++)
-        {
-            if (threadChoice[s] == null) continue;
-            for (int i = 0; i < n; i++)
-            {
-                rawChoice[i] += threadChoice[s][i];
+                TryDeleteFile(inGeoJson);
+                TryDeleteFile(outGeoJson);
             }
         }
 
-        // 3. Logarithmic Normalization
-        outChoice = new List<double>(n);
-        outIntegration = new List<double>(n);
-        outNACH = new List<double>(n);
-        outNAIN = new List<double>(n);
-
-        double maxC = 1.0;
-        double maxI = 1.0;
-        for (int i = 0; i < n; i++)
+        private static void WriteInputGeoJson(
+            string path,
+            (double x0, double y0, double x1, double y1)[] segments)
         {
-            if (rawChoice[i] > maxC) maxC = rawChoice[i];
-            if (rawIntegration[i] > maxI) maxI = rawIntegration[i];
+            using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            using var writer = new Utf8JsonWriter(fs, new JsonWriterOptions { Indented = false });
+
+            writer.WriteStartObject();
+            writer.WriteString("type", "FeatureCollection");
+            writer.WriteStartArray("features");
+
+            for (int i = 0; i < segments.Length; i++)
+            {
+                var seg = segments[i];
+                writer.WriteStartObject();
+                writer.WriteString("type", "Feature");
+
+                writer.WriteStartObject("properties");
+                writer.WriteNumber("id", i);
+                writer.WriteEndObject();
+
+                writer.WriteStartObject("geometry");
+                writer.WriteString("type", "LineString");
+                writer.WriteStartArray("coordinates");
+
+                writer.WriteStartArray();
+                writer.WriteNumberValue(seg.x0);
+                writer.WriteNumberValue(seg.y0);
+                writer.WriteEndArray();
+
+                writer.WriteStartArray();
+                writer.WriteNumberValue(seg.x1);
+                writer.WriteNumberValue(seg.y1);
+                writer.WriteEndArray();
+
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+            writer.Flush();
         }
 
-        double logMaxC = Math.Log(maxC + 1.0);
-        double logMaxI = Math.Log(maxI + 1.0);
-
-        for (int i = 0; i < n; i++)
+        private static void ParseOutputGeoJson(
+            string path,
+            string radiusLabel,
+            List<double> outChoice,
+            List<double> outIntegration,
+            List<double> outNACH,
+            List<double> outNAIN)
         {
-            outChoice.Add(rawChoice[i]);
-            outIntegration.Add(rawIntegration[i]);
+            using FileStream fs = File.OpenRead(path);
+            using JsonDocument doc = JsonDocument.Parse(fs);
 
-            double normC = Math.Log(rawChoice[i] + 1.0) / logMaxC;
-            double normI = Math.Log(rawIntegration[i] + 1.0) / logMaxI;
+            if (!doc.RootElement.TryGetProperty("features", out JsonElement features)
+                || features.ValueKind != JsonValueKind.Array)
+            {
+                return;
+            }
 
-            outNACH.Add(0.55 + 1.25 * normC);
-            outNAIN.Add(0.60 + 1.15 * normI);
+            string choiceKey = $"Choice_{radiusLabel}";
+            string integrationKey = $"Integration_{radiusLabel}";
+            string nachKey = $"NACH_{radiusLabel}";
+            string nainKey = $"NAIN_{radiusLabel}";
+
+            foreach (JsonElement feat in features.EnumerateArray())
+            {
+                if (!feat.TryGetProperty("properties", out JsonElement props)
+                    || props.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                outChoice.Add(ReadMetric(props, choiceKey, "Choice_"));
+                outIntegration.Add(ReadMetric(props, integrationKey, "Integration_"));
+                outNACH.Add(ReadMetric(props, nachKey, "NACH_"));
+                outNAIN.Add(ReadMetric(props, nainKey, "NAIN_"));
+            }
+        }
+
+        private static double ReadMetric(
+            JsonElement props,
+            string exactKey,
+            string fallbackPrefix)
+        {
+            if (props.TryGetProperty(exactKey, out JsonElement exactVal))
+                return ToDoubleOrNaN(exactVal);
+
+            foreach (JsonProperty prop in props.EnumerateObject())
+            {
+                if (prop.Name.StartsWith(fallbackPrefix, StringComparison.Ordinal))
+                    return ToDoubleOrNaN(prop.Value);
+            }
+
+            return double.NaN;
+        }
+
+        private static double ToDoubleOrNaN(JsonElement el)
+        {
+            if (el.ValueKind == JsonValueKind.Number && el.TryGetDouble(out double d))
+                return d;
+            return double.NaN;
+        }
+
+        private static void TryDeleteFile(string path)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(path) && File.Exists(path))
+                    File.Delete(path);
+            }
+            catch (IOException)
+            {
+                // Best-effort cleanup of temp IPC file
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Best-effort cleanup of temp IPC file
+            }
         }
     }
 }

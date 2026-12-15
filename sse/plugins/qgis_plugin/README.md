@@ -18,7 +18,7 @@ Powered by contiguous **Compressed Sparse Row (CSR)** Dual Graphs (`NumPy` / `Sc
 | **4. Topological Axial Analysis** | Axial Analysis | Full 16-metric Hillier & Hanson (`depthmapX v0.8.0`) axial step-depth engine across global (`n`) and local (`R3`, `R5`) radii: `Connectivity`, `Control`, `Controllability`, `Integration [HH / P-value / Tekl]`, `Choice`, `Choice [Norm]`, `RA`, `RRA` (Diamond `D_n`), `Mean Depth`, `Entropy`, and `Intelligibility R²`. |
 | **5. Natural Roads (Stroke Concatenation)** | Stroke Analysis | Jiang & Claramunt (2004) Gestalt good-continuity solver that concatenates fragmented street segments across junctions into continuous movement strokes based on angular deflection threshold (`θ ≤ 20°`). |
 
-*(Note: Architectural floorplan **Visibility Graph Analysis (`VGA`)**, **2D Benedikt Isovists**, and **60 FPS Gibson Ecological Visual Agents** are provided in the standalone desktop workstation [`sse-desktop.exe`](https://github.com/napattan/sse-space-syntax/releases/latest), CLI `sse-cli.exe`, and MCP server `sse-mcp.exe`.)*
+*(Note: Architectural floorplan **Visibility Graph Analysis (`VGA`)**, **2D Benedikt Isovists**, and **60 FPS Gibson Ecological Visual Agents** are provided in the standalone desktop workstation [`sse-desktop.exe`](https://github.com/napattan/sse-space-syntax/releases/tag/v1.2.2), CLI `sse-cli.exe`, and MCP server `sse-mcp.exe`, as well as the QGIS plugin archive `sse_v1.2.2.zip`.)*
 
 ---
 
@@ -39,4 +39,4 @@ Requires **QGIS 3.22+** or **QGIS 4.x** with standard scientific Python packages
 
 ## License
 
-Released under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see [`LICENSE`](LICENSE) and the repository [`NOTICE`](../../../NOTICE) for third-party attributions (UCL `depthmapX` and PyQGIS API). Copyright (c) 2026 Napat (Tan) Phasundhiae.
+Released under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see [`LICENSE`](LICENSE) and the bundled [`NOTICE`](NOTICE) for third-party attributions (UCL `depthmapX`, PyQGIS API, and Python runtime dependencies). Copyright (c) 2026 Napat (Tan) Phasundhiae.

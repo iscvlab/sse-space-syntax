@@ -1,6 +1,6 @@
 # SSE — Space Syntax Engine
 
-[![Release](https://img.shields.io/badge/Release-v1.2.1-121417?style=flat-square)](https://github.com/napattan/sse-space-syntax/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v1.2.2-121417?style=flat-square)](https://github.com/napattan/sse-space-syntax/releases/latest)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24802061.svg)](https://doi.org/10.5281/zenodo.24802061)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B_%E2%80%A2_Numba_JIT-2563eb?style=flat-square)](https://www.python.org/downloads/)
 [![Rust 1.75+](https://img.shields.io/badge/Rust-1.75%2B_%E2%80%A2_CSR_Core-ea580c?style=flat-square)](https://www.rust-lang.org/)
@@ -12,7 +12,7 @@
 **SSE — Space Syntax Engine** is an open-source computational graph and spatial visibility engine (**Vectorized Python / Numba JIT / Shapely 2.0 + Native Rust CSR Core**) for urban street network and architectural layout analysis. Engineered as a modern, scriptable replacement for legacy single-threaded C++ `UCL depthmapX v0.8.0`, SSE achieves **100% mathematical parity (`R² = 1.0000`)** at **35×–58× faster multi-core speed** across three modular layers:
 1. **Modern Computational Scripts & Core Library ([`sse/`](sse/) & [`src/`](src/))**: Composable Python modules (`sse.core.*`), auto-UTM CLI commands (`sse clean`, `sse solve`), and native Rust Compressed Sparse Row (`CSR`) solvers (`max_sources = 0` exact all-pairs default) for programmatic research pipelines.
 2. **Standalone Desktop Workstation & Batch CLI ([GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) · [`standalone/README.md`](standalone/README.md))**: Zero-dependency native Windows executables (`sse-desktop.exe`, `sse-cli.exe`, `sse-mcp.exe`) covering both citywide street networks and architectural visibility (`VGA`, `2D Isovists`, `60 FPS Visual Agents`).
-3. **QGIS 3.22–4.x (`Qt6 Ready`) Processing Plugin ([`sse/plugins/qgis_plugin/`](sse/plugins/qgis_plugin/))**: Integrated 5-algorithm street network toolbox (`sse_v1.2.1.zip` on [GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) & QGIS Plugin Repository) with automated symbology and interactive `Intelligibility / Synergy R²` scatter plots.
+3. **QGIS 3.22–4.x (`Qt6 Ready`) Processing Plugin ([`sse/plugins/qgis_plugin/`](sse/plugins/qgis_plugin/))**: Integrated 5-algorithm street network toolbox (`sse_v1.2.2.zip` on [GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) & QGIS Plugin Repository) with automated symbology and interactive `Intelligibility / Synergy R²` scatter plots.
 
 ---
 
@@ -20,7 +20,7 @@
 
 - **Modern Vectorized & CSR Graph Solvers (`sse.core` & `src/lib.rs`)**: Replaces legacy pointer-heavy graph structures with cache-aligned Compressed Sparse Row (`CSRDualGraph`) arrays, `@njit(parallel=True)` Numba kernels, and `rayon` multi-core parallelism.
 - **Exact `UCL depthmapX` Mathematical Parity (`R² = 1.0000`)**: Replicates official `depthmapX v0.8.0` outputs across Angular Segment Analysis (`Tulip-1024`), Topological Axial Analysis (`16` Hillier & Hanson metrics), Visibility Graph Analysis (`VGA`), 2D Benedikt Isovists, and Gibson Visual Agents.
-- **City-Scale Multi-Core Speed (`35×–58× Faster`)**: Solves `30,493`-segment multi-radius urban networks in `15.98 s` (vs. `14.5 min` in `depthmapX`) and scales to `166,514`-segment metropolitan arterial graphs in `< 16 MB` RAM without UI freezes.
+- **City-Scale Multi-Core Speed (`35×–58× Faster`)**: Solves `30,493`-segment multi-radius urban networks in `15.98 s` (vs. `14.5 min` in `depthmapX`) and scales to `166,514`-segment metropolitan arterial graphs (`~32 MB` static CSR topology arrays) without UI freezes.
 - **Automated 5-Step OpenStreetMap Network Cleaner (`sse.core.cleaner`)**: Heals raw digitizing gaps via empirical `P90` raycasting, preserves bridge/tunnel grade separation, and prunes dead-end micro-stubs prior to spatial graph construction.
 
 ### Horizontal Bar Comparison (`0 ms` Render)
@@ -30,7 +30,7 @@
 | **1. Mathematical Parity vs. `UCL depthmapX v0.8.0` ↑** | **SSE (`Python/Numba Scripts` & `Rust CSR`)**<br>Undirected Graph Approximation | `████████████████████` **`100.0% Exact (R² = 1.0000)`**<br>`███████████████████░` `99.6% (R² = 0.9962)` | **`max\|Δ\| = 0.0000`** (`Barnsbury` `N = 178` & `On Nut` `N = 30,493`)<br>Eliminates junction-bounce artifacts on acute turns |
 | **2. Multi-Radius Segment ASA Latency (`N = 30,493`) ↓**<br>*(Lower = Better)* | **SSE (`Rust CSR Core` / `Standalone .exe`)**<br>**SSE (`Python/Numba Scripts` & `QGIS`)**<br>UCL depthmapX v0.8.0 C++ Baseline | `█░░░░░░░░░░░░░░░░░░░` **`15.98 s`**<br>`█░░░░░░░░░░░░░░░░░░░` **`21.08 s (1.86 s Fast)`**<br>`████████████████████` `870.00 s (14.5 min)` | **`54.4× Faster`** (`R800, R1200, R2000, Rn`)<br>**`41.3× Faster`** (`467×` in bounded local-radius mode)<br>`870,000 ms` Single-Threaded GUI Loop |
 | **3. Urban Axial & Floorplan VGA Latency ↓**<br>*(Lower = Better)* | **SSE (`Rust CSR Core` Axial / VGA)**<br>**SSE (`Python/Numba Scripts` Axial)**<br>UCL depthmapX v0.8.0 C++ Baseline | `█░░░░░░░░░░░░░░░░░░░` **`1.39 s Axial · 134 ms VGA`**<br>`█░░░░░░░░░░░░░░░░░░░` **`1.82 s Axial`**<br>`████████████████████` `48.50 s Axial · 4,800 ms VGA` | **`34.9×–35.8× Faster`** (`30,493` axial lines & `2,101` VGA cells)<br>**`26.6× Faster`** across `16` Hillier & Hanson axial metrics<br>`48,500 ms` Axial / `4,800 ms` VGA Baseline |
-| **4. Metropolis Capacity (`Bangkok`, `N = 166,514`) ↑** | **SSE (`Python/Numba` & `Rust CSR`, Exact All-Pairs `R2000m`)**<br>UCL depthmapX v0.8.0 C++ Baseline | `████████████████████` **`100.0% Exact (7.30 s Py · 13.48 s Rust)`**<br>`░░░░░░░░░░░░░░░░░░░░` `0.0% (DNF / Freeze)` | **`max\|Δ\| = 0.000050`** (`R² = 0.99999994`, `< 16 MB` CSR RAM)<br>`> 13.8B` `O(N²)` pairs (Application freeze) |
+| **4. Metropolis Capacity (`Bangkok`, `N = 166,514`) ↑** | **SSE (`Python/Numba` & `Rust CSR`, Exact All-Pairs `R2000m`)**<br>UCL depthmapX v0.8.0 C++ Baseline | `████████████████████` **`100.0% Exact (7.30 s Py · 13.48 s Rust)`**<br>`░░░░░░░░░░░░░░░░░░░░` `0.0% (DNF / Freeze)` | **`max\|Δ\| = 0.000050`** (`R² = 0.99999994`, `~32 MB` static CSR arrays)<br>`> 13.8B` `O(N²)` pairs (Application freeze) |
 
 ---
 
@@ -42,15 +42,15 @@
 
 | **2. `Bangkok On Nut` Multi-Radius Segment Analysis (`Tulip-1024` · `N = 30,493` · `R² = 1.000000` · `54.4×` Faster)** |
 | :---: |
-| ![On Nut ASA Parity](docs/benchmarks/comparison_02_axial_onnut_30493.png) |
+| ![On Nut ASA Parity](docs/benchmarks/comparison_02_asa_onnut_30493.png) |
 
 | **3. `Bangkok On Nut` Topological Axial Analysis (`16` Hillier Metrics · `N = 30,493` · `R² = 1.000000` · `34.9×` Faster)** |
 | :---: |
-| ![On Nut Axial Parity](docs/benchmarks/comparison_03_vga_isovists_onnut_gallery.png) |
+| ![On Nut Axial Parity](docs/benchmarks/comparison_03_axial_onnut_30493.png) |
 
 | **4. `Bangkok Metropolis` Citywide Arterials (`Tulip-1024` Exact All-Pairs `R2000m` · `N = 166,514` · `R² = 0.99999994` · `max\|Δ\| = 0.000050`)** |
 | :---: |
-| ![Bangkok Citywide Arterials Parity](docs/benchmarks/comparison_04_benchmark_summary_and_agents.png) |
+| ![Bangkok Citywide Arterials Parity](docs/benchmarks/comparison_04_bangkok_citywide_166514.png) |
 
 | **5. `Architectural Spatial Visibility` (`VGA + 2D Isovists + Gibson Visual Agents` · `N = 2,101` · `R² = 1.000000` · `35.8×` Faster)** |
 | :---: |
@@ -66,7 +66,7 @@
 | **4. Bangkok Metropolis Citywide Arterials (`Exact CSR`)** | `166,514` segs (`R2000m`, exact all-pairs) | `DNF / Freeze` | **`7.30 s`** *(Numba JIT)* | **`13.48 s`** *(Dual Unw+Wgt)* | **`1.85×` (`Py/Rust*`)** | **`R² = 0.99999994`** (`max\|Δ\| = 0.000050`) |
 | **5. Architectural Spatial Visibility (`VGA + Isovists + Agents`)** | `2,101` cells (`1.04M` edges) | `4,800.0 ms` | **`574.0 ms`** *(Python Core)* | **`134.14 ms`** | **`35.8×` (`Rust CSR`)** | **`R² = 1.000000`** (`0.0001`) |
 
-*\*Row 4 note: Both engines ran 100% exact all-pairs (`max_sources = 0`, `N = 166,514`, `R2000m`, `Tulip-1024`, segment-length weighted) independently on `bangkok_citywide_arterials_utm47n.mif`. Python/Numba (`7.30 s` post-JIT warmup) solves a single weighted pass, whereas Rust `sse-cli` (`13.48 s`) simultaneously computes both unweighted and weighted `depthmapX` accumulators (`21` output columns). Independent CSV parity: `R² = 0.99999994`, `r = 0.99999997`, `max|Δ| = 0.000050` (half-ULP of 4-decimal rounding).*
+*\*Row 4 note: Both engines ran 100% exact all-pairs (`max_sources = 0`, `N = 166,514`, `R2000m`, `Tulip-1024`, segment-length weighted) independently on `bangkok_citywide_arterials_utm47n.mif`. Python/Numba (`7.30 s` post-JIT warmup, returning weighted outputs) vs. Rust `sse-cli` (`13.48 s`, exporting `21` unweighted + weighted `depthmapX` columns). Independent CSV parity: `R² = 0.99999994`, `r = 0.99999997`, `max|Δ| = 0.000050` (half-ULP of 4-decimal rounding).*
 
 ---
 
@@ -79,7 +79,7 @@ SSE is organized into three progressive execution tiers—starting from **Modern
 2. **Standalone Native Rust Workstation & Batch CLI ([GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest))**:
    - Zero-dependency desktop workstation GUI (`sse-desktop.exe`), headless batch & benchmark runner (`sse-cli.exe`), and 9-tool JSON-RPC `2.0` MCP server (`sse-mcp.exe`) — see [`standalone/README.md`](standalone/README.md).
 3. **Host GIS & CAD Integrations ([`sse/plugins/`](sse/plugins/))**:
-   - **QGIS 3.22–4.x (`Qt5`/`Qt6 Ready`) Street Network Plugin** (`sse_v1.2.1.zip` via [GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) or QGIS Plugin Repository) focusing on the 5 street-network algorithms (`sse:*`), plus the **Grasshopper RhinoCommon C#** `Parallel.For` solver component.
+   - **QGIS 3.22–4.x (`Qt5`/`Qt6 Ready`) Street Network Plugin** (`sse_v1.2.2.zip` via [GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest) or QGIS Plugin Repository) focusing on the 5 street-network algorithms (`sse:*`), plus the **Grasshopper C# out-of-process `sse-cli.exe` IPC sample** (`sse/plugins/grasshopper_csharp/SpaceSyntaxComponent.cs`).
 
 | Computational Module | Core Script (`sse.core.*` / `src/lib.rs`) | Standalone & Host Availability | Primary Outputs |
 | :--- | :--- | :--- | :--- |
@@ -103,7 +103,7 @@ flowchart LR
             P0["1. Modern Python Scripts + CLI: sse.core / sse clean / sse solve (Active)"]
             P1["2. Standalone Rust Workstation + CLI: sse-desktop & sse-cli (GitHub Releases)"]
             P2["3. QGIS 3.22-4.x Processing Toolbox: 5 Street Network Algos (Active)"]
-            P3["4. Grasshopper C# Parallel.For Component (Active)"]
+            P3["4. Grasshopper C# Out-of-Process sse-cli.exe IPC Sample"]
         end
 
         Dual --> P0
@@ -179,18 +179,31 @@ python -m pytest tests/ -q
 Or import the vectorized solvers directly in Python scripts:
 
 ```python
+from shapely.geometry import LineString
 from sse.core.cleaner import clean_network_adaptive_watertight
+from sse.core.topology import explode_to_2point_segments
+from sse.core.graph import CSRDualGraph
 from sse.core.solvers_segment import solve_angular_segment_analysis
-from sse.core.solvers_axial import solve_axial_analysis
-from sse.core.solvers_natural_roads import build_natural_roads
+from sse.core.solvers_natural_roads import concatenate_natural_road_strokes
 
-# Clean raw LineStrings and solve exact Tulip-1024 multi-radius NACH / NAIN
+raw_lines = [
+    LineString([(0, 0), (100, 0)]),
+    LineString([(100, 0), (200, 0)]),
+    LineString([(100, -50), (100, 50)]),
+]
+
+# Clean raw LineStrings, build CSR dual graph, and solve exact Tulip-1024 multi-radius ASA
 cleaned_lines, report = clean_network_adaptive_watertight(raw_lines, mode="auto")
-asa_results = solve_angular_segment_analysis(cleaned_lines, radii=[400, 800, 1200, 2000, "n"], tulip_bins=1024)
+segs = explode_to_2point_segments(cleaned_lines)
+graph, _ = CSRDualGraph.from_segments(segs, tulip_bins=1024)
+asa_results = solve_angular_segment_analysis(
+    graph, metric_radii=[400.0, 800.0, 1200.0, 2000.0, float("inf")]
+)
+strokes = concatenate_natural_road_strokes(cleaned_lines, max_deflection_deg=20.0)
 ```
 
 ### B. Standalone Rust Workstation & Batch CLI ([GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest))
-Pre-compiled Windows executables (`sse-desktop.exe`, `sse-cli.exe`, `sse-mcp.exe`) are distributed via **[GitHub Releases (`v1.2.1`)](https://github.com/napattan/sse-space-syntax/releases/latest)** (see [`standalone/README.md`](standalone/README.md)), or compile the native Rust workspace from source with Cargo:
+Pre-compiled Windows executables (`sse-desktop.exe`, `sse-cli.exe`, `sse-mcp.exe`) are distributed via **[GitHub Releases (`v1.2.2`)](https://github.com/napattan/sse-space-syntax/releases/latest)** (see [`standalone/README.md`](standalone/README.md)), or compile the native Rust workspace from source with Cargo:
 
 ```bash
 cargo build --release --workspace
@@ -199,8 +212,8 @@ cargo run --release --bin sse-cli -- benchmark
 ```
 
 ### C. QGIS 3.22–4.x (`Qt6 Ready`) Street Network Plugin
-1. Download **`sse_v1.2.1.zip`** from **[GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest)** (or install directly from the [QGIS Plugin Repository](https://plugins.qgis.org/plugins/sse/)).
-2. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, select `sse_v1.2.1.zip`, and click **Install Plugin**.
+1. Download **`sse_v1.2.2.zip`** from **[GitHub Releases](https://github.com/napattan/sse-space-syntax/releases/latest)** (or install directly from the [QGIS Plugin Repository](https://plugins.qgis.org/plugins/sse/)).
+2. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**, select `sse_v1.2.2.zip`, and click **Install Plugin**.
 3. Access the toolbar buttons (**5-Step Network Cleaner**, **Intelligibility/Synergy Scatter Plot**) and all 5 street network algorithms under **Processing Toolbox → SSE — Space Syntax Engine**.
 
 ---
@@ -225,7 +238,7 @@ sse-space-syntax/
 │   ├── io_handlers/              # GeoJSON, GeoPackage, AutoCAD AC1018 DXF & MapInfo MIF/MID I/O
 │   ├── plugins/
 │   │   ├── qgis_plugin/          # QGIS 3.22-4.x (Qt6 Ready) plugin (5 street network algorithms)
-│   │   └── grasshopper_csharp/   # RhinoCommon C# Parallel.For solver component
+│   │   └── grasshopper_csharp/   # Out-of-process sse-cli.exe C# IPC sample (MIT-compatible)
 │   └── cli.py                    # Python CLI entry point (`sse clean`, `sse solve`)
 ├── src/                          # 2. Native Rust CSR Solvers, Workstation GUI & CLI Source
 │   ├── lib.rs                    # Rust CSR solvers (ASA, Axial, Strokes, VGA, Isovist, Agents)
@@ -245,8 +258,8 @@ sse-space-syntax/
 ├── .github/workflows/ci.yml      # Automated Rust + Python CI (tests, lint, mirror & version parity)
 ├── CITATION.cff                  # Machine-readable CFF 1.2.0 citation metadata
 ├── CONTRIBUTING.md               # Contribution & invariant enforcement guide
-├── Cargo.toml                    # Native Rust workspace manifest (v1.2.1)
-├── pyproject.toml                # PEP 621 Python package specification (v1.2.1)
+├── Cargo.toml                    # Native Rust workspace manifest (v1.2.2)
+├── pyproject.toml                # PEP 621/639 Python package specification (v1.2.2)
 ├── NOTICE                        # Third-party attributions & upstream license notices
 └── LICENSE                       # GNU General Public License v3.0 or later (GPL-3.0-or-later)
 ```
@@ -273,7 +286,7 @@ sse-space-syntax/
 - **Hillier, B., Yang, T., & Turner, A. (2012)**. Normalising least angle choice in Depthmap (`NACH` & `NAIN`). *Journal of Space Syntax*, 3(2), 155–193.
 - **Turner, A. (2001)**. Angular analysis. *Proceedings of the 3rd International Space Syntax Symposium*, Atlanta, 30.1–30.11.
 - **Turner, A. (2007)**. From axial to road-centre lines: a new representation for space syntax and a new model of route choice for transport network analysis. *Environment and Planning B*, 34(3), 539–555. ([DOI: `10.1068/b32067`](https://doi.org/10.1068/b32067))
-- **Brandes, U. (2001)**. A faster algorithm for betweenness centrality. *Journal of Mathematical Sociology*, 25(2), 163–177. ([DOI: `10.1080/0022250X.2001.9990249`](https://doi.org/10.1068/0022250X.2001.9990249))
+- **Brandes, U. (2001)**. A faster algorithm for betweenness centrality. *Journal of Mathematical Sociology*, 25(2), 163–177. ([DOI: `10.1080/0022250X.2001.9990249`](https://doi.org/10.1080/0022250X.2001.9990249))
 - **Turner, A., Doxa, M., O'Sullivan, D., & Penn, A. (2001)**. From isovists to visibility graphs: a methodology for the analysis of architectural space. *Environment and Planning B*, 28(1), 103–121. ([DOI: `10.1068/b2684`](https://doi.org/10.1068/b2684))
 - **Turner, A., & Penn, A. (2002)**. Encoding natural movement as an agent-based system. *Environment and Planning B*, 29(4), 473–490. ([DOI: `10.1068/b12850`](https://doi.org/10.1068/b12850))
 - **Benedikt, M. L. (1979)**. To take hold of space: isovists and isovist fields. *Environment and Planning B*, 6(1), 47–65. ([DOI: `10.1068/b060047`](https://doi.org/10.1068/b060047))

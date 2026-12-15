@@ -36,7 +36,7 @@ from core.solvers_segment import (  # noqa: E402
 from core.topology import explode_to_2point_segments, planarize_and_node  # noqa: E402
 
 PORT = 5173
-ENGINE_NAME = "OpenDepthmap CSR v1.1.0"
+ENGINE_NAME = "SSE — Space Syntax Engine v1.2.2"
 
 
 def _parse_radii_payload(raw_radii: Any) -> List[float]:
@@ -274,7 +274,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed_path = urllib.parse.urlparse(self.path).path
         if parsed_path == "/api/health":
-            self._send_json(200, {"status": "ok", "engine": ENGINE_NAME})
+            self._send_json(
+                200,
+                {
+                    "status": "ok",
+                    "engine": ENGINE_NAME,
+                    "copyright": "Copyright (C) 2026 Napat (Tan) Phasundhiae",
+                    "license": "GNU General Public License v3.0 or later (GPL-3.0-or-later)",
+                    "warranty": "NO WARRANTY — see LICENSE",
+                    "notice": "See LICENSE & NOTICE for source & third-party attributions",
+                },
+            )
             return
         super().do_GET()
 
@@ -300,7 +310,8 @@ def start_server(port: int = PORT) -> None:
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer(("", port), Handler) as httpd:
         print("=" * 70)
-        print("  OPENDEPTHMAP (SSE PRO) — LOCAL WORKSTATION WEB SERVER")
+        print("  SSE — SPACE SYNTAX ENGINE v1.2.2 — LOCAL WORKSTATION WEB SERVER")
+        print("  Copyright (C) 2026 Napat (Tan) Phasundhiae | GPL-3.0-or-later | NO WARRANTY — see LICENSE")
         print(f"  URL: http://localhost:{port}")
         print(f"  API: http://localhost:{port}/api/health | POST /api/analyze")
         print("=" * 70)
@@ -312,7 +323,7 @@ def start_server(port: int = PORT) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="OpenDepthmap Local Workstation Server")
+    parser = argparse.ArgumentParser(description="SSE — Space Syntax Engine v1.2.2 Local Workstation Server")
     parser.add_argument("--port", type=int, default=PORT, help="Port to bind HTTP server (default: 5173)")
     args = parser.parse_args()
     start_server(port=args.port)

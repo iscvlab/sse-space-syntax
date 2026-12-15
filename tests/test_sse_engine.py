@@ -803,3 +803,31 @@ def test_cross_manifest_version_sync_and_research_doc_accuracy():
     assert "test_osse_engine.py" not in research_txt
     assert "0.99999994" in research_txt and "0.000050" in research_txt
     assert "0.99999994" in readme_txt and "0.000050" in readme_txt
+
+
+def test_v122_compliance_invariants():
+    """Verify v1.2.2 PEP 639 packaging, QGIS compliance, and RhinoCommon-free C# IPC."""
+    import configparser
+    import pathlib
+
+    repo_root = pathlib.Path(__file__).resolve().parent.parent
+
+    pyproj_txt = (repo_root / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'license = "GPL-3.0-or-later"' in pyproj_txt
+    assert 'license-files = ["LICENSE", "NOTICE"]' in pyproj_txt
+    assert "License :: OSI Approved" not in pyproj_txt
+
+    plugin_dir = repo_root / "sse" / "plugins" / "qgis_plugin"
+    assert (plugin_dir / "NOTICE").is_file(), "Missing standalone NOTICE in qgis_plugin"
+    assert not (plugin_dir / "io_handlers").exists(), "Dead io_handlers/ should be removed"
+
+    meta_raw = (plugin_dir / "metadata.txt").read_text(encoding="utf-8")
+    assert "supportsQt6" not in meta_raw
+    meta_cfg = configparser.ConfigParser()
+    meta_cfg.read(plugin_dir / "metadata.txt", encoding="utf-8")
+    assert meta_cfg["general"]["qgisMaximumVersion"].strip() == "4.99"
+
+    cs_txt = (
+        repo_root / "sse" / "plugins" / "grasshopper_csharp" / "SpaceSyntaxComponent.cs"
+    ).read_text(encoding="utf-8")
+    assert "using Rhino.Geometry" not in cs_txt

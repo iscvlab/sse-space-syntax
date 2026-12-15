@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use SSE — Space Syntax Engine in academic research or software, please cite it using the metadata below."
 title: "SSE — Space Syntax Engine"
 type: software
-version: "1.2.1"
-date-released: "2026-12-14"
+version: "1.2.2"
+date-released: "2026-12-15"
 doi: "10.5281/zenodo.24802061"
 identifiers:
   - type: doi
@@ -11,7 +11,7 @@ identifiers:
     description: "Zenodo Concept DOI (all versions of SSE — Space Syntax Engine)"
   - type: doi
     value: "10.5281/zenodo.24802062"
-    description: "Zenodo Version DOI for v1.2.0"
+    description: "Zenodo Version DOI for v1.2.0 (v1.2.2 version DOI pending release minting)"
 license: GPL-3.0-or-later
 repository-code: "https://github.com/napattan/sse-space-syntax"
 url: "https://github.com/napattan/sse-space-syntax"

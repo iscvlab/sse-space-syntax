@@ -248,7 +248,19 @@ class SSECleanerDialog(QDialog):
         lay_log.addWidget(self.txt_report)
         layout.addWidget(grp_log)
 
-        # 5. Action Buttons
+        # 5. Interactive Legal & No-Warranty Notice (GPL-3.0 §5(d))
+        self.lbl_legal_notice = QLabel(
+            "SSE — Space Syntax Engine v1.2.2 | "
+            "Copyright (C) 2026 Napat (Tan) Phasundhiae | "
+            "License: GNU General Public License v3.0 or later (GPL-3.0-or-later) | "
+            "NO WARRANTY — see LICENSE. "
+            "See LICENSE & NOTICE for source & third-party attributions."
+        )
+        self.lbl_legal_notice.setWordWrap(True)
+        self.lbl_legal_notice.setStyleSheet("color: #64748b; font-size: 10px;")
+        layout.addWidget(self.lbl_legal_notice)
+
+        # 6. Action Buttons
         lay_btns = QHBoxLayout()
         lay_btns.addStretch()
         self.btn_run = QPushButton("Run Enhanced 4-Step Cleaner")
